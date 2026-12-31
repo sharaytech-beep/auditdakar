@@ -16,6 +16,7 @@ model Cabinet {
   country        String          @default("SN")
   address        String?
   retentionYears Int             @default(10) @map("retention_years")
+  logoKey        String?         @map("logo_key")
   suspended      Boolean         @default(false)
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   members        CabinetMember[]

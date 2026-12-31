@@ -95,7 +95,7 @@ jobs:
           bash infra/production/creer-secrets.sh
           sed -i -E 's|^DOMAIN=.*|DOMAIN=localhost|; s|^IMAGE_API=.*|IMAGE_API=audit-api|; s|^IMAGE_WEB=.*|IMAGE_WEB=audit-web|; s|^VERSION=.*|VERSION=ci|; s|^TLS_DIR=.*|TLS_DIR=/tmp/audit/tls|; s|^LOG_DIR=.*|LOG_DIR=/tmp/audit/journaux|; s|^SMTP_HOST=.*|SMTP_HOST=localhost|' "$ENV_FICHIER"
           openssl req -x509 -newkey rsa:2048 -nodes -days 3 -subj /CN=localhost -keyout /tmp/audit/tls/privkey.pem -out /tmp/audit/tls/fullchain.pem 2>/dev/null
-          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml up -d --wait --wait-timeout 600 nginx
+          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml up -d --wait --wait-timeout 600 nginx 2>&1 | tee /tmp/audit/installation.log
       - name: Parcours complet avec les vrais services
         run: |
           PW="$(docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml exec -T api node dist/cli/main.js demo | sed -n 's/.*fois) : //p')"
@@ -123,6 +123,7 @@ jobs:
           dc logs --tail 60
           # Résumé visible dans les annotations ; les valeurs secrètes de cette installation jetable sont masquées.
           resume() { sed -E 's#(://[^:]*:)[^@]+@#\1***@#g' | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g'; }
+          echo "::error title=Installation::$(tail -20 /tmp/audit/installation.log | resume)"
           echo "::error title=Services::$(dc ps -a --format '{{.Service}} {{.State}} {{.ExitCode}} {{.Health}}' | resume)"
           for s in migrate minio-init api db nginx clamav; do
             echo "::error title=$s::$(dc logs --no-log-prefix --tail 15 "$s" 2>&1 | resume)"

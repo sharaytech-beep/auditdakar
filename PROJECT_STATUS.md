@@ -10,7 +10,7 @@ Dernière mise à jour : 2026-12-31. « ✅ » = fait et testé **selon le CCTP 
 | 01  | Initialisation du monorepo (Next.js + NestJS) | S1              | ✅     | Sans Bull Board                                                                                       |
 | 02  | Base multi-cabinets et isolation RLS          | S1              | ✅     | Test d'isolation sur toutes les tables                                                                |
 | 03  | Authentification et 2FA                       | S1-S2           | ✅     | Liste de mots compromis à agrandir                                                                    |
-| 04  | Cabinets, utilisateurs et rôles               | S2              | 🟡     | Reste : logo du cabinet                                                                               |
+| 04  | Cabinets, utilisateurs et rôles               | S2              | ✅     |                                                                                                       |
 | 05  | Référentiel SYSCOHADA révisé, cycles A1-A13   | S2              | 🟡     | Reste : contrôle du plan comptable (source officielle), trames du client, écran des trames du cabinet |
 | 06  | Clients audités, mandats et missions          | S2-S3           | ✅     |                                                                                                       |
 | 07  | Dossier permanent                             | S3              | ✅     |                                                                                                       |
@@ -21,7 +21,7 @@ Dernière mise à jour : 2026-12-31. « ✅ » = fait et testé **selon le CCTP 
 | 12  | Notes de revue et visas                       | S5              | ✅     |                                                                                                       |
 | 13  | Piste d'audit inaltérable (ISA 230)           | S5-S6           | ✅     |                                                                                                       |
 | 14  | Report N → N+1                                | S6              | ✅     |                                                                                                       |
-| 15  | États de synthèse et tableaux de bord         | S6              | 🟡     | Reste : logo du cabinet sur les PDF                                                                   |
+| 15  | États de synthèse et tableaux de bord         | S6              | ✅     |                                                                                                       |
 | 16  | Clôture, export ZIP, archivage                | S6-S7           | ✅     |                                                                                                       |
 | 17  | Sécurité applicative et tests                 | S7              | 🟡     | Reste : ZAP et 50 utilisateurs, sur la préproduction                                                  |
 | 18  | Déploiement souverain à Dakar                 | S7-S8           | 🟡     | Fichiers prêts ; reste : installer sur le serveur de Dakar                                            |

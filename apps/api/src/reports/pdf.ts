@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Injectable, Logger, Module, OnModuleDestroy, Global } from '@nestjs/common';
 import { formatAmount, formatPercent, type RichText } from '@audit/shared';
 import { chromium, type Browser } from 'playwright-core';
+import { CabinetsModule, CabinetsService } from '../cabinets/cabinets';
 import { config } from '../core/config';
 import type { LeadExport } from './excel';
 
@@ -18,6 +19,7 @@ export const page = (
   body: string,
 ) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 body{font:10px Poppins,Arial,sans-serif;color:#26343a;margin:0}h1{font-size:17px;color:#0f5e6b;margin:0}h2{font-size:12px;color:#0f5e6b;border-bottom:1px solid #cfd8dc;padding-bottom:3px;margin:16px 0 6px}
+header{height:42px;margin-bottom:8px}header img{max-height:42px;max-width:180px}
 .sub{color:#64757c;margin:2px 0 12px}table{width:100%;border-collapse:collapse}th{background:#0f5e6b;color:#fff;text-align:left;font-weight:600}th,td{padding:4px 6px;border-bottom:1px solid #e3e9eb;vertical-align:top}
 tr{break-inside:avoid}.n{text-align:right;white-space:nowrap}.t td{font-weight:700;background:#f2f5f6}.s{font-weight:700;color:#8a6508}p{margin:3px 0}</style></head><body><h1>${esc(title)}</h1><p class="sub">${esc(subtitle)}</p>${body}</body></html>`;
 export const table = (head: string[], rows: string[][], numeric: number[] = []) => {
@@ -77,6 +79,7 @@ const poppins = () =>
 export class PdfService implements OnModuleDestroy {
   private readonly log = new Logger('PDF');
   private browser?: Promise<Browser>;
+  constructor(private readonly cabinets: CabinetsService) {}
   private launch() {
     return (this.browser ??= chromium
       .launch({ executablePath: config().PDF_CHROMIUM_PATH })
@@ -95,7 +98,15 @@ export class PdfService implements OnModuleDestroy {
     const ctx = await (await this.launch()).newContext({ javaScriptEnabled: false, offline: true });
     try {
       const p = await ctx.newPage();
-      await p.setContent(html.replace('<style>', `<style>${poppins()}`));
+      const { image } = await this.cabinets.logo();
+      await p.setContent(
+        html
+          .replace('<style>', `<style>${poppins()}`)
+          .replace(
+            '<body>',
+            image ? `<body><header><img src="${image}" alt=""></header>` : '<body>',
+          ),
+      );
       return Buffer.from(
         await p.pdf({
           format: 'A4',
@@ -116,5 +127,5 @@ export class PdfService implements OnModuleDestroy {
   }
 }
 @Global()
-@Module({ providers: [PdfService], exports: [PdfService] })
+@Module({ imports: [CabinetsModule], providers: [PdfService], exports: [PdfService] })
 export class PdfModule {}

@@ -1,6 +1,6 @@
 'use client';
 import { GLOBAL_ROLES, ROLE_LABELS, type GlobalRole } from '@audit/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -13,10 +13,62 @@ import {
   State,
   useAction,
 } from '@/components/ui';
-import { date, patch, post, put, useApi } from '@/lib/api';
+import { api, date, del, patch, post, put, useApi } from '@/lib/api';
 import type { Member } from '@/lib/types';
 
 const ROLES = GLOBAL_ROLES.map((r): [string, string] => [r, ROLE_LABELS[r]]);
+function Logo() {
+  const { data, reload } = useApi<{ image: string | null }>('/cabinet/logo');
+  const input = useRef<HTMLInputElement>(null);
+  const { busy, run } = useAction();
+  const send = (file: File) =>
+    run(async () => {
+      const form = new FormData();
+      form.append('file', file);
+      await api('/cabinet/logo', { method: 'PUT', form });
+      await reload();
+    }, 'Logo enregistré');
+  return (
+    <div className="mb-5 flex flex-wrap items-center gap-4 border-b border-trait pb-5">
+      {data?.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={data.image} alt="Logo du cabinet" className="max-h-12 max-w-48" />
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg"
+        className="hidden"
+        tabIndex={-1}
+        aria-label="Logo du cabinet"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void send(file);
+        }}
+      />
+      <Button kind="trait" disabled={busy} onClick={() => input.current?.click()}>
+        {data?.image ? 'Changer le logo' : 'Ajouter le logo'}
+      </Button>
+      {data?.image && (
+        <Button
+          kind="lien"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await del('/cabinet/logo');
+              await reload();
+            }, 'Logo retiré')
+          }
+        >
+          Retirer
+        </Button>
+      )}
+      <p className="text-xs text-gris">Affiché en tête des PDF. PNG ou JPEG, 300 Ko au plus.</p>
+    </div>
+  );
+}
+
 export default function UsersPage() {
   const members = useApi<Member[]>('/cabinet/members');
   const invitations =
@@ -104,6 +156,7 @@ export default function UsersPage() {
         )}
         {c && (
           <Card title="Paramètres du cabinet">
+            <Logo />
             <Form
               submit="Enregistrer"
               initial={{

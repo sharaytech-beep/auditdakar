@@ -4,4 +4,4 @@
 
 **Où** : `src/cabinets`, `packages/shared/src/permissions.ts`
 
-**Limites** : Logo du cabinet non géré.
+**Limites** : Logo du cabinet : PNG ou JPEG, 300 Ko.

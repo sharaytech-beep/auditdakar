@@ -1,4 +1,17 @@
-import { Controller, Get, HttpCode, Injectable, Module, Patch, Post, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Injectable,
+  Module,
+  Patch,
+  Post,
+  Put,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import {
   createCabinetSchema,
@@ -13,8 +26,10 @@ import { config } from '../core/config';
 import { actor } from '../core/context';
 import { randomToken, sha256 } from '../core/crypto';
 import { auditEvent, Db } from '../core/db';
-import { Can, conflict, DocBody, Id, PlatformOnly, ZBody } from '../core/http';
+import { badRequest, Can, conflict, DocBody, Id, PlatformOnly, ZBody } from '../core/http';
 import { Mailer } from '../core/mail';
+import { Storage } from '../core/storage';
+import { matchesType } from '../documents/scan';
 
 const INVITATION_MS = 72 * 3600_000;
 
@@ -23,6 +38,7 @@ export class CabinetsService {
   constructor(
     private readonly db: Db,
     private readonly mail: Mailer,
+    private readonly storage: Storage,
   ) {}
 
   // --- Plateforme (sans aucun accès aux dossiers)
@@ -66,6 +82,27 @@ export class CabinetsService {
   }
   update(data: z.infer<typeof updateCabinetSchema>) {
     return this.db.tenant((tx) => tx.cabinet.update({ where: { id: actor().cabinetId }, data }));
+  }
+  /** Repris en tête des PDF. L'ancien fichier est effacé seulement une fois le nouveau enregistré. */
+  async setLogo(data?: Buffer) {
+    const mime = ['image/png', 'image/jpeg'].find((m) => data && matchesType(data, m));
+    if (data && !mime) throw badRequest('LOGO_INVALIDE', 'Logo attendu : image PNG ou JPEG');
+    const logoKey = data ? `${actor().cabinetId}/logo/${randomToken()}` : null;
+    if (data) await this.storage.put(logoKey!, data, mime!);
+    const previous = await this.db.tenant(async (tx) => {
+      const where = { id: actor().cabinetId };
+      const before = await tx.cabinet.findUniqueOrThrow({ where });
+      await tx.cabinet.update({ where, data: { logoKey } });
+      return before.logoKey;
+    });
+    if (previous) await this.storage.remove(previous);
+  }
+  async logo() {
+    const { logoKey } = await this.current();
+    if (!logoKey) return { image: null };
+    const data = await this.storage.get(logoKey);
+    const mime = matchesType(data, 'image/png') ? 'image/png' : 'image/jpeg';
+    return { image: `data:${mime};base64,${data.toString('base64')}` };
   }
   members() {
     return this.db.tenant(async (tx) => {
@@ -198,6 +235,20 @@ export class CabinetController {
   ) {
     return this.s.update(b);
   }
+  @Get('logo') logo() {
+    return this.s.logo();
+  }
+  @Put('logo')
+  @HttpCode(204)
+  @Can('cabinet.manage')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 300 * 1024, files: 1 } }))
+  setLogo(@UploadedFile() file?: { buffer: Buffer }) {
+    if (!file) throw badRequest('LOGO_INVALIDE', 'Logo attendu : image PNG ou JPEG');
+    return this.s.setLogo(file.buffer);
+  }
+  @Delete('logo') @HttpCode(204) @Can('cabinet.manage') removeLogo() {
+    return this.s.setLogo();
+  }
   @Get('members') members() {
     return this.s.members();
   }
@@ -221,5 +272,9 @@ export class CabinetController {
   }
 }
 
-@Module({ controllers: [PlatformController, CabinetController], providers: [CabinetsService] })
+@Module({
+  controllers: [PlatformController, CabinetController],
+  providers: [CabinetsService],
+  exports: [CabinetsService],
+})
 export class CabinetsModule {}

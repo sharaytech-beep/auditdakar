@@ -4,4 +4,4 @@
 
 **Où** : `src/reports`
 
-**Limites** : PDF sans logo du cabinet.
+**Limites** : PDF avec le logo du cabinet.

@@ -118,6 +118,29 @@ describe('contenu des feuilles, synthèse et référentiel', () => {
     );
   });
 
+  it('logo du cabinet : réservé à l’administrateur, image seulement, propre à chaque cabinet', async () => {
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    const send = (cookie: string, file: Buffer) =>
+      request(app.getHttpServer())
+        .put('/api/v1/cabinet/logo')
+        .set('x-requested-with', 'audit')
+        .set('Cookie', cookie)
+        .attach('file', file, 'logo.png');
+    await send(a.partner.cookie, png).expect(403);
+    await send(a.admin.cookie, Buffer.from('<svg onload="alert(1)"/>')).expect(400);
+    await send(a.admin.cookie, png).expect(204);
+    await send(a.admin.cookie, png).expect(204);
+    const image = (await junior.get('/cabinet/logo').expect(200)).body.image;
+    expect(image).toBe(`data:image/png;base64,${png.toString('base64')}`);
+    expect((await stranger.get('/cabinet/logo').expect(200)).body.image).toBeNull();
+    await manager.get(`/missions/${missionId}/synthesis/pdf`).expect(200);
+    await client(app, a.admin).delete('/cabinet/logo').expect(204);
+    expect((await junior.get('/cabinet/logo')).body.image).toBeNull();
+  });
+
   it('règles de rattachement propres au cabinet', async () => {
     const partner = client(app, a.partner);
     await junior.put('/reference/rules', { prefix: '4711', cycleCode: 'A10' }).expect(403);
