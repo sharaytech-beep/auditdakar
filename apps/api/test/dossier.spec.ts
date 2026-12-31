@@ -59,7 +59,7 @@ describe('contenu des feuilles, synthèse et référentiel', () => {
   });
 
   it('gère les références croisées dans la mission seulement', async () => {
-    const [from, to] = sheets as [{ id: string }, { id: string }];
+    const [from, to] = [sheets[0]!, sheets[1]!];
     const add = (body: object) => junior.post(`/worksheets/${from.id}/cross-refs`, body);
     await add({ targetWorksheetId: to.id, targetAccount: '521000' }).expect(400);
     await add({ targetWorksheetId: randomUUID() }).expect(404);

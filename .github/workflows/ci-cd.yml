@@ -28,9 +28,9 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Comptes PostgreSQL (propriétaire / application soumise à la RLS)
@@ -47,9 +47,9 @@ jobs:
     timeout-minutes: 20
     services: *postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: PGPASSWORD=postgres_ci psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f infra/postgres/init/01-roles.sql
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - name: Secrets dans le code et l'historique (gitleaks)
         run: docker run --rm -v "$PWD:/depot" zricethezav/gitleaks:v8.28.0 git /depot --redact --no-banner
@@ -82,8 +82,8 @@ jobs:
       SAUVEGARDES: /tmp/audit/sauvegardes
       NODE_TLS_REJECT_UNAUTHORIZED: '0' # certificat provisoire de la CI
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - name: Images
         run: |
@@ -115,10 +115,18 @@ jobs:
           CONFIRMER=RESTAURER bash infra/production/restauration.sh "$(ls -1d "$SAUVEGARDES"/quotidiennes/* | tail -1)"
           sleep 5
           node tests/fumee/parcours.mjs https://localhost "$PW" relecture
-      - if: failure()
+      - name: Diagnostic
+        if: failure()
         run: |
-          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml ps -a
-          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml logs --tail 60
+          dc() { docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml "$@"; }
+          dc ps -a
+          dc logs --tail 60
+          # Résumé visible dans les annotations ; les valeurs secrètes de cette installation jetable sont masquées.
+          resume() { sed -E 's#(://[^:]*:)[^@]+@#\1***@#g' | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g'; }
+          echo "::error title=Services::$(dc ps -a --format '{{.Service}} {{.State}} {{.ExitCode}} {{.Health}}' | resume)"
+          for s in migrate minio-init api db nginx clamav; do
+            echo "::error title=$s::$(dc logs --no-log-prefix --tail 15 "$s" 2>&1 | resume)"
+          done
 
   # Activé quand le serveur est prêt : variable de dépôt DEPLOY_ENABLED = true
   images:
@@ -128,7 +136,7 @@ jobs:
     env:
       HUB: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}

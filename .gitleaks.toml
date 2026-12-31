@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+# Valeurs fictives, exactes : tests automatiques et clé MinIO du poste de développement (docker-compose.yml).
+[[allowlists]]
+regexTarget = "line"
+regexes = ['Baobab-Lagune-7391', 'Karite-Pirogue-5527', 'audit-key:PKNd/egLlJxOo5mnHhPW57QaKUGUQ5OrmPRghoDetik=']
