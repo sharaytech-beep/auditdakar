@@ -14,7 +14,8 @@
 docs
 tests
 infra
-data
+data/*
+!data/referentiel
 backups
 playwright-report
 test-results

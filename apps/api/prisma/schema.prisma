@@ -1,0 +1,567 @@
+// Schéma de la plateforme d'audit. Politiques RLS, triggers et droits : SQL brut dans prisma/migrations/*_securite.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Plateforme et comptes ----------
+model Cabinet {
+  id             String          @id @default(uuid()) @db.Uuid
+  name           String
+  orderNumber    String?         @map("order_number")
+  country        String          @default("SN")
+  address        String?
+  retentionYears Int             @default(10) @map("retention_years")
+  suspended      Boolean         @default(false)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  members        CabinetMember[]
+
+  @@map("cabinets")
+}
+
+model User {
+  id                 String          @id @default(uuid()) @db.Uuid
+  email              String          @unique
+  fullName           String          @map("full_name")
+  passwordHash       String          @map("password_hash")
+  isPlatformAdmin    Boolean         @default(false) @map("is_platform_admin")
+  mustChangePassword Boolean         @default(false) @map("must_change_password")
+  totpSecret         String?         @map("totp_secret")
+  totpEnabled        Boolean         @default(false) @map("totp_enabled")
+  totpLastStep       Int             @default(0) @map("totp_last_step")
+  emailCodeEnabled   Boolean         @default(false) @map("email_code_enabled")
+  active             Boolean         @default(true)
+  failedAttempts     Int             @default(0) @map("failed_attempts")
+  lockedUntil        DateTime?       @map("locked_until") @db.Timestamptz(3)
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  members            CabinetMember[]
+  sessions           Session[]
+
+  @@map("users")
+}
+
+model CabinetMember {
+  id        String   @id @default(uuid()) @db.Uuid
+  cabinetId String   @map("cabinet_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  role      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  cabinet   Cabinet  @relation(fields: [cabinetId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([cabinetId, userId])
+  @@map("cabinet_members")
+}
+
+model Invitation {
+  id         String    @id @default(uuid()) @db.Uuid
+  cabinetId  String    @map("cabinet_id") @db.Uuid
+  email      String
+  role       String
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([cabinetId])
+  @@map("invitations")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  userId     String   @map("user_id") @db.Uuid
+  cabinetId  String?  @map("cabinet_id") @db.Uuid
+  step       String
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model LoginCode {
+  userId    String   @id @map("user_id") @db.Uuid
+  codeHash  String   @map("code_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  attempts  Int      @default(0)
+  sentAt    DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  @@map("login_codes")
+}
+
+model BackupCode {
+  id       String    @id @default(uuid()) @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  codeHash String    @map("code_hash")
+  usedAt   DateTime? @map("used_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("backup_codes")
+}
+
+model KnownDevice {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  fingerprint String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, fingerprint])
+  @@map("known_devices")
+}
+
+// ---------- Référentiel global (lecture seule pour l'application) ----------
+model ChartAccount {
+  number       String @id
+  label        String
+  accountClass Int    @map("account_class")
+  normalSide   String @map("normal_side")
+
+  @@map("chart_accounts")
+}
+
+model AuditCycle {
+  code     String @id
+  label    String
+  position Int
+
+  @@map("audit_cycles")
+}
+
+model CycleAccountRule {
+  prefix    String @id
+  cycleCode String @map("cycle_code")
+
+  @@map("cycle_account_rules")
+}
+
+model WorkpaperTemplate {
+  id         String @id @default(uuid()) @db.Uuid
+  cycleCode  String @map("cycle_code")
+  title      String
+  objectives String
+  procedures Json
+  questions  Json
+  position   Int
+
+  @@unique([cycleCode, title])
+  @@map("workpaper_templates")
+}
+
+// ---------- Surcharges du cabinet ----------
+model CabinetCycleRule {
+  id        String @id @default(uuid()) @db.Uuid
+  cabinetId String @map("cabinet_id") @db.Uuid
+  prefix    String
+  cycleCode String @map("cycle_code")
+
+  @@unique([cabinetId, prefix])
+  @@map("cabinet_cycle_rules")
+}
+
+model CabinetTemplate {
+  id         String @id @default(uuid()) @db.Uuid
+  cabinetId  String @map("cabinet_id") @db.Uuid
+  cycleCode  String @map("cycle_code")
+  title      String
+  objectives String
+  procedures Json
+  questions  Json
+
+  @@unique([cabinetId, cycleCode, title])
+  @@map("cabinet_templates")
+}
+
+// ---------- Clients, mandats, missions ----------
+model Entity {
+  id           String    @id @default(uuid()) @db.Uuid
+  cabinetId    String    @map("cabinet_id") @db.Uuid
+  name         String
+  legalForm    String?   @map("legal_form")
+  rccm         String?
+  taxId        String?   @map("tax_id") @db.Text
+  sector       String?
+  address      String?
+  managers     String?
+  contactName  String?   @map("contact_name")
+  contactEmail String?   @map("contact_email")
+  groupName    String?   @map("group_name")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  mandates     Mandate[]
+  missions     Mission[]
+
+  @@index([cabinetId])
+  @@map("entities")
+}
+
+model Mandate {
+  id          String    @id @default(uuid()) @db.Uuid
+  cabinetId   String    @map("cabinet_id") @db.Uuid
+  entityId    String    @map("entity_id") @db.Uuid
+  type        String
+  appointedOn DateTime  @map("appointed_on") @db.Date
+  appointedBy String?   @map("appointed_by") @db.Text
+  firstYear   Int       @map("first_year")
+  lastYear    Int       @map("last_year")
+  coAuditor   String?   @map("co_auditor")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  entity      Entity    @relation(fields: [entityId], references: [id])
+  missions    Mission[]
+
+  @@index([cabinetId, entityId])
+  @@map("mandates")
+}
+
+model Mission {
+  id                  String          @id @default(uuid()) @db.Uuid
+  cabinetId           String          @map("cabinet_id") @db.Uuid
+  entityId            String          @map("entity_id") @db.Uuid
+  mandateId           String          @map("mandate_id") @db.Uuid
+  fiscalYear          Int             @map("fiscal_year")
+  status              String          @default("EN_COURS")
+  startsOn            DateTime        @map("starts_on") @db.Date
+  endsOn              DateTime        @map("ends_on") @db.Date
+  planningOn          DateTime?       @map("planning_on") @db.Date
+  interimOn           DateTime?       @map("interim_on") @db.Date
+  finalOn             DateTime?       @map("final_on") @db.Date
+  reportOn            DateTime?       @map("report_on") @db.Date
+  materiality         BigInt
+  planningMateriality BigInt          @map("planning_materiality")
+  trivialThreshold    BigInt          @map("trivial_threshold")
+  variationPercent    Int             @default(10) @map("variation_percent")
+  visaLevels          Int             @default(3) @map("visa_levels")
+  eqcrRequired        Boolean         @default(false) @map("eqcr_required")
+  previousMissionId   String?         @unique @map("previous_mission_id") @db.Uuid
+  closedAt            DateTime?       @map("closed_at") @db.Timestamptz(3)
+  closedBy            String?         @map("closed_by") @db.Uuid
+  purgeAfter          DateTime?       @map("purge_after") @db.Date
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  entity              Entity          @relation(fields: [entityId], references: [id])
+  mandate             Mandate         @relation(fields: [mandateId], references: [id])
+  members             MissionMember[]
+  worksheets          Worksheet[]
+
+  @@unique([mandateId, fiscalYear])
+  @@index([cabinetId, status])
+  @@map("missions")
+}
+
+model MissionMember {
+  id        String  @id @default(uuid()) @db.Uuid
+  cabinetId String  @map("cabinet_id") @db.Uuid
+  missionId String  @map("mission_id") @db.Uuid
+  userId    String  @map("user_id") @db.Uuid
+  role      String
+  mission   Mission @relation(fields: [missionId], references: [id])
+
+  @@unique([missionId, userId])
+  @@index([cabinetId, userId])
+  @@map("mission_members")
+}
+
+// ---------- Dossier permanent ----------
+model PermanentItem {
+  id           String    @id @default(uuid()) @db.Uuid
+  cabinetId    String    @map("cabinet_id") @db.Uuid
+  entityId     String    @map("entity_id") @db.Uuid
+  lineageId    String    @map("lineage_id") @db.Uuid
+  version      Int       @default(1)
+  isCurrent    Boolean   @default(true) @map("is_current")
+  section      String
+  title        String
+  description  String?
+  documentDate DateTime? @map("document_date") @db.Date
+  validFrom    DateTime? @map("valid_from") @db.Date
+  validUntil   DateTime? @map("valid_until") @db.Date
+  createdBy    String    @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([lineageId, version])
+  @@index([cabinetId, entityId])
+  @@map("permanent_items")
+}
+
+// ---------- Dossier annuel ----------
+model Worksheet {
+  id         String           @id @default(uuid()) @db.Uuid
+  cabinetId  String           @map("cabinet_id") @db.Uuid
+  missionId  String           @map("mission_id") @db.Uuid
+  cycleCode  String           @map("cycle_code")
+  title      String
+  objectives String           @default("")
+  findings   Json
+  conclusion Json
+  version    Int              @default(1)
+  locked     Boolean          @default(false)
+  updatedBy  String?          @map("updated_by") @db.Uuid
+  updatedAt  DateTime         @default(now()) @map("updated_at") @db.Timestamptz(3)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  mission    Mission          @relation(fields: [missionId], references: [id])
+  procedures Procedure[]
+  answers    QuestionAnswer[]
+  crossRefs  CrossRef[]
+  visas      Visa[]
+  notes      ReviewNote[]
+
+  @@unique([missionId, cycleCode, title])
+  @@index([cabinetId])
+  @@map("worksheets")
+}
+
+model Procedure {
+  id          String    @id @default(uuid()) @db.Uuid
+  cabinetId   String    @map("cabinet_id") @db.Uuid
+  worksheetId String    @map("worksheet_id") @db.Uuid
+  position    Int
+  label       String
+  status      String    @default("A_FAIRE")
+  comment     String    @default("")
+  reference   String    @default("")
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  worksheet   Worksheet @relation(fields: [worksheetId], references: [id], onDelete: Cascade)
+
+  @@index([cabinetId, worksheetId])
+  @@map("procedures")
+}
+
+model QuestionAnswer {
+  id          String    @id @default(uuid()) @db.Uuid
+  cabinetId   String    @map("cabinet_id") @db.Uuid
+  worksheetId String    @map("worksheet_id") @db.Uuid
+  position    Int
+  label       String
+  kind        String
+  answer      String?
+  comment     String    @default("")
+  updatedBy   String?   @map("updated_by") @db.Uuid
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  worksheet   Worksheet @relation(fields: [worksheetId], references: [id], onDelete: Cascade)
+
+  @@index([cabinetId, worksheetId])
+  @@map("question_answers")
+}
+
+model CrossRef {
+  id                String    @id @default(uuid()) @db.Uuid
+  cabinetId         String    @map("cabinet_id") @db.Uuid
+  worksheetId       String    @map("worksheet_id") @db.Uuid
+  targetWorksheetId String?   @map("target_worksheet_id") @db.Uuid
+  targetAccount     String?   @map("target_account")
+  label             String?
+  worksheet         Worksheet @relation(fields: [worksheetId], references: [id], onDelete: Cascade)
+
+  @@index([cabinetId, worksheetId])
+  @@map("cross_refs")
+}
+
+model Anomaly {
+  id          String   @id @default(uuid()) @db.Uuid
+  cabinetId   String   @map("cabinet_id") @db.Uuid
+  missionId   String   @map("mission_id") @db.Uuid
+  worksheetId String   @map("worksheet_id") @db.Uuid
+  description String
+  amount      BigInt
+  effect      String
+  corrected   Boolean  @default(false)
+  createdBy   String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([cabinetId, missionId])
+  @@map("anomalies")
+}
+
+// ---------- Balances et feuilles maîtresses ----------
+model Balance {
+  id          String        @id @default(uuid()) @db.Uuid
+  cabinetId   String        @map("cabinet_id") @db.Uuid
+  missionId   String        @map("mission_id") @db.Uuid
+  period      String
+  version     Int
+  isCurrent   Boolean       @default(true) @map("is_current")
+  fileName    String        @map("file_name")
+  totalDebit  BigInt        @map("total_debit")
+  totalCredit BigInt        @map("total_credit")
+  issues      Json
+  comparison  Json?
+  createdBy   String        @map("created_by") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  lines       BalanceLine[]
+
+  @@unique([missionId, period, version])
+  @@index([cabinetId])
+  @@map("balances")
+}
+
+model BalanceLine {
+  id          String  @id @default(uuid()) @db.Uuid
+  cabinetId   String  @map("cabinet_id") @db.Uuid
+  balanceId   String  @map("balance_id") @db.Uuid
+  account     String
+  label       String
+  debit       BigInt
+  credit      BigInt
+  cycleCode   String? @map("cycle_code")
+  manualCycle Boolean @default(false) @map("manual_cycle")
+  balance     Balance @relation(fields: [balanceId], references: [id], onDelete: Cascade)
+
+  @@unique([balanceId, account])
+  @@index([cabinetId])
+  @@map("balance_lines")
+}
+
+model BalanceMapping {
+  id        String @id @default(uuid()) @db.Uuid
+  cabinetId String @map("cabinet_id") @db.Uuid
+  signature String
+  mapping   Json
+
+  @@unique([cabinetId, signature])
+  @@map("balance_mappings")
+}
+
+model LeadComment {
+  id          String   @id @default(uuid()) @db.Uuid
+  cabinetId   String   @map("cabinet_id") @db.Uuid
+  missionId   String   @map("mission_id") @db.Uuid
+  cycleCode   String   @map("cycle_code")
+  account     String   @default("")
+  text        String
+  worksheetId String?  @map("worksheet_id") @db.Uuid
+  updatedBy   String   @map("updated_by") @db.Uuid
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([missionId, cycleCode, account])
+  @@index([cabinetId])
+  @@map("lead_comments")
+}
+
+// ---------- Pièces ----------
+model Document {
+  id              String    @id @default(uuid()) @db.Uuid
+  cabinetId       String    @map("cabinet_id") @db.Uuid
+  entityId        String    @map("entity_id") @db.Uuid
+  missionId       String?   @map("mission_id") @db.Uuid
+  worksheetId     String?   @map("worksheet_id") @db.Uuid
+  procedureId     String?   @map("procedure_id") @db.Uuid
+  permanentItemId String?   @map("permanent_item_id") @db.Uuid
+  lineageId       String    @map("lineage_id") @db.Uuid
+  version         Int       @default(1)
+  name            String
+  mimeType        String    @map("mime_type")
+  size            Int
+  sha256          String?
+  objectKey       String    @unique @map("object_key")
+  status          String    @default("EN_ATTENTE")
+  uploadedBy      String    @map("uploaded_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedReason   String?   @map("deleted_reason")
+
+  @@unique([lineageId, version])
+  @@index([cabinetId, missionId])
+  @@map("documents")
+}
+
+// ---------- Revue et visas ----------
+model ReviewNote {
+  id          String      @id @default(uuid()) @db.Uuid
+  cabinetId   String      @map("cabinet_id") @db.Uuid
+  missionId   String      @map("mission_id") @db.Uuid
+  worksheetId String      @map("worksheet_id") @db.Uuid
+  procedureId String?     @map("procedure_id") @db.Uuid
+  authorId    String      @map("author_id") @db.Uuid
+  assigneeId  String?     @map("assignee_id") @db.Uuid
+  text        String
+  status      String      @default("OUVERT")
+  remindedAt  DateTime?   @map("reminded_at") @db.Timestamptz(3)
+  closedAt    DateTime?   @map("closed_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  worksheet   Worksheet   @relation(fields: [worksheetId], references: [id])
+  replies     NoteReply[]
+
+  @@index([cabinetId, missionId, status])
+  @@map("review_notes")
+}
+
+model NoteReply {
+  id        String     @id @default(uuid()) @db.Uuid
+  cabinetId String     @map("cabinet_id") @db.Uuid
+  noteId    String     @map("note_id") @db.Uuid
+  authorId  String     @map("author_id") @db.Uuid
+  text      String
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  note      ReviewNote @relation(fields: [noteId], references: [id])
+
+  @@index([cabinetId, noteId])
+  @@map("note_replies")
+}
+
+model Visa {
+  id            String    @id @default(uuid()) @db.Uuid
+  cabinetId     String    @map("cabinet_id") @db.Uuid
+  missionId     String    @map("mission_id") @db.Uuid
+  worksheetId   String    @map("worksheet_id") @db.Uuid
+  level         Int
+  role          String
+  userId        String    @map("user_id") @db.Uuid
+  signedAt      DateTime  @default(now()) @map("signed_at") @db.Timestamptz(3)
+  contentHash   String    @map("content_hash")
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokedReason String?   @map("revoked_reason")
+  revokedById   String?   @map("revoked_by_id") @db.Uuid
+  worksheet     Worksheet @relation(fields: [worksheetId], references: [id])
+
+  @@index([cabinetId, missionId])
+  @@map("visas")
+}
+
+// ---------- Tâches de fond ----------
+model Job {
+  id         String    @id @default(uuid()) @db.Uuid
+  cabinetId  String    @map("cabinet_id") @db.Uuid
+  missionId  String?   @map("mission_id") @db.Uuid
+  type       String
+  status     String    @default("EN_ATTENTE")
+  payload    Json
+  result     Json?
+  error      String?
+  createdBy  String    @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@index([cabinetId, missionId])
+  @@map("jobs")
+}
+
+// ---------- Piste d'audit (écrite uniquement par les fonctions SQL) ----------
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  seq        BigInt
+  at         DateTime @db.Timestamptz(6)
+  cabinetId  String?  @map("cabinet_id") @db.Uuid
+  missionId  String?  @map("mission_id") @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String
+  objectType String   @map("object_type")
+  objectId   String?  @map("object_id") @db.Text
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?  @map("user_agent")
+  prevHash   String   @map("prev_hash")
+  hash       String
+
+  @@index([cabinetId, at])
+  @@index([cabinetId, missionId])
+  @@map("audit_log")
+}

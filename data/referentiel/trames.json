@@ -1,0 +1,293 @@
+[
+  {
+    "cycleCode": "A1",
+    "title": "Prise de connaissance et contrôle interne",
+    "objectives": "Comprendre l'entité, son organisation et ses contrôles afin d'évaluer le risque d'anomalies significatives.",
+    "procedures": [
+      "Actualiser la connaissance de l'entité et de son environnement",
+      "Décrire les principaux processus et la séparation des tâches",
+      "Tester les contrôles clés retenus",
+      "Évaluer le système d'information comptable",
+      "Conclure sur le risque d'anomalies significatives par cycle"
+    ],
+    "questions": [
+      {
+        "label": "Un manuel de procédures existe-t-il et est-il appliqué ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Les tâches incompatibles sont-elles séparées ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Les accès au logiciel comptable sont-ils limités et individuels ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Quels sont les principaux risques identifiés ?",
+        "kind": "TEXTE"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A2",
+    "title": "Capitaux propres",
+    "objectives": "Vérifier l'exactitude et la justification des capitaux propres.",
+    "procedures": [
+      "Rapprocher le capital des statuts et du registre du commerce",
+      "Contrôler l'affectation du résultat avec le procès-verbal d'assemblée",
+      "Vérifier la dotation à la réserve légale",
+      "Contrôler le niveau des capitaux propres par rapport au capital social"
+    ],
+    "questions": [
+      {
+        "label": "L'assemblée annuelle s'est-elle tenue dans les délais ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Les capitaux propres sont-ils supérieurs à la moitié du capital ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A3",
+    "title": "Provisions et emprunts",
+    "objectives": "Vérifier l'exhaustivité et l'évaluation des emprunts et des provisions.",
+    "procedures": [
+      "Rapprocher les emprunts des contrats et tableaux d'amortissement",
+      "Circulariser les établissements de crédit",
+      "Recalculer les intérêts courus",
+      "Obtenir la réponse des avocats sur les litiges",
+      "Apprécier le caractère suffisant des provisions"
+    ],
+    "questions": [
+      {
+        "label": "Les clauses des contrats de prêt sont-elles respectées ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Des litiges sont-ils en cours ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A4",
+    "title": "Immobilisations et amortissements",
+    "objectives": "Vérifier l'existence, la propriété et l'évaluation des immobilisations.",
+    "procedures": [
+      "Rapprocher le fichier des immobilisations de la balance",
+      "Contrôler les acquisitions sur pièces",
+      "Contrôler les cessions et mises au rebut",
+      "Recalculer les dotations aux amortissements",
+      "Procéder à une inspection physique par sondage"
+    ],
+    "questions": [
+      {
+        "label": "Un inventaire physique des immobilisations a-t-il été réalisé ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Existe-t-il des indices de perte de valeur ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A5",
+    "title": "Stocks",
+    "objectives": "Vérifier l'existence et l'évaluation des stocks.",
+    "procedures": [
+      "Assister à l'inventaire physique",
+      "Contrôler le rapprochement entre inventaire et comptabilité",
+      "Tester la valorisation des articles",
+      "Examiner les articles à rotation lente et leur dépréciation",
+      "Contrôler la séparation des exercices"
+    ],
+    "questions": [
+      {
+        "label": "L'inventaire physique a-t-il été réalisé à la clôture ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "La méthode de valorisation est-elle constante ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A6",
+    "title": "Fournisseurs et achats",
+    "objectives": "Vérifier l'exhaustivité des dettes et la réalité des achats.",
+    "procedures": [
+      "Rapprocher la balance auxiliaire de la balance générale",
+      "Circulariser les principaux fournisseurs",
+      "Rechercher les factures non parvenues après la clôture",
+      "Tester les achats sur pièces",
+      "Analyser les fournisseurs débiteurs"
+    ],
+    "questions": [
+      {
+        "label": "Les achats sont-ils autorisés avant engagement ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Les factures sont-elles rapprochées des bons de réception ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A7",
+    "title": "Clients et ventes",
+    "objectives": "Vérifier la réalité des créances et l'exhaustivité du chiffre d'affaires.",
+    "procedures": [
+      "Rapprocher la balance auxiliaire de la balance générale",
+      "Circulariser les principaux clients",
+      "Analyser l'antériorité des créances et leur dépréciation",
+      "Contrôler la séparation des exercices sur les ventes",
+      "Contrôler les avoirs émis après la clôture"
+    ],
+    "questions": [
+      {
+        "label": "Les factures sont-elles numérotées en continu ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Les relances clients sont-elles suivies ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A8",
+    "title": "Personnel",
+    "objectives": "Vérifier les charges de personnel et les dettes sociales.",
+    "procedures": [
+      "Rapprocher les livres de paie de la comptabilité",
+      "Tester des bulletins de paie",
+      "Contrôler les déclarations sociales",
+      "Vérifier la provision pour congés payés",
+      "Vérifier la provision pour indemnités de départ à la retraite"
+    ],
+    "questions": [
+      {
+        "label": "Les déclarations sociales sont-elles à jour ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Chaque salarié dispose-t-il d'un contrat écrit ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A9",
+    "title": "État, impôts et taxes",
+    "objectives": "Vérifier l'exactitude des dettes et charges fiscales.",
+    "procedures": [
+      "Rapprocher le chiffre d'affaires comptable et celui des déclarations de TVA",
+      "Contrôler le calcul de l'impôt sur le résultat",
+      "Vérifier les retenues à la source",
+      "Examiner les contrôles fiscaux en cours"
+    ],
+    "questions": [
+      {
+        "label": "Les déclarations fiscales sont-elles déposées dans les délais ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Un contrôle fiscal est-il en cours ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A10",
+    "title": "Trésorerie",
+    "objectives": "Vérifier l'existence des disponibilités.",
+    "procedures": [
+      "Circulariser toutes les banques",
+      "Contrôler les états de rapprochement bancaire",
+      "Apurer les suspens après la clôture",
+      "Assister au comptage de la caisse",
+      "Contrôler les virements internes"
+    ],
+    "questions": [
+      {
+        "label": "Les rapprochements bancaires sont-ils établis chaque mois ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Les paiements exigent-ils une double signature ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A11",
+    "title": "Autres charges et produits",
+    "objectives": "Vérifier la réalité et le rattachement des autres charges et produits.",
+    "procedures": [
+      "Effectuer une revue analytique des charges et produits",
+      "Tester les charges significatives sur pièces",
+      "Contrôler le rattachement des charges à l'exercice",
+      "Examiner les opérations hors activités ordinaires"
+    ],
+    "questions": [
+      {
+        "label": "Des charges à caractère personnel ont-elles été relevées ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A12",
+    "title": "Débiteurs et créditeurs divers",
+    "objectives": "Vérifier la justification des comptes divers.",
+    "procedures": [
+      "Obtenir le détail et la justification des soldes",
+      "Contrôler les comptes courants d'associés",
+      "Apurer les comptes d'attente",
+      "Recenser les conventions réglementées"
+    ],
+    "questions": [
+      {
+        "label": "Des conventions réglementées ont-elles été conclues ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Tous les comptes d'attente sont-ils soldés ?",
+        "kind": "OUI_NON"
+      }
+    ]
+  },
+  {
+    "cycleCode": "A13",
+    "title": "Synthèse et événements postérieurs",
+    "objectives": "Conclure la mission et préparer le rapport.",
+    "procedures": [
+      "Examiner les événements postérieurs à la clôture",
+      "Apprécier la continuité d'exploitation",
+      "Obtenir la lettre d'affirmation",
+      "Récapituler les anomalies et leur incidence",
+      "Contrôler les états financiers et les notes annexes",
+      "Rédiger le projet de rapport"
+    ],
+    "questions": [
+      {
+        "label": "La continuité d'exploitation est-elle assurée ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "La lettre d'affirmation est-elle signée ?",
+        "kind": "OUI_NON"
+      },
+      {
+        "label": "Quelle opinion est proposée ?",
+        "kind": "TEXTE"
+      }
+    ]
+  }
+]

@@ -1,0 +1,19 @@
+[
+  { "code": "A1", "label": "Organisation, contrôle interne", "prefixes": [] },
+  { "code": "A2", "label": "Capitaux propres", "prefixes": ["10-13"] },
+  { "code": "A3", "label": "Provisions et emprunts", "prefixes": ["14-19"] },
+  { "code": "A4", "label": "Immobilisations et amortissements", "prefixes": ["20-29"] },
+  { "code": "A5", "label": "Stocks", "prefixes": ["3"] },
+  { "code": "A6", "label": "Fournisseurs et achats", "prefixes": ["40", "60"] },
+  { "code": "A7", "label": "Clients et ventes", "prefixes": ["41", "70", "71"] },
+  { "code": "A8", "label": "Personnel", "prefixes": ["42", "43", "66"] },
+  { "code": "A9", "label": "État, impôts et taxes", "prefixes": ["44", "64", "89"] },
+  { "code": "A10", "label": "Trésorerie", "prefixes": ["5"] },
+  {
+    "code": "A11",
+    "label": "Autres charges et produits",
+    "prefixes": ["61-63", "65", "67-69", "72-79", "8"]
+  },
+  { "code": "A12", "label": "Débiteurs et créditeurs divers", "prefixes": ["45-49"] },
+  { "code": "A13", "label": "Synthèse, événements postérieurs, rapport", "prefixes": [] }
+]

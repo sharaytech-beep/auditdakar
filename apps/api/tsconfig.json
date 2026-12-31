@@ -1,0 +1,5 @@
+{
+  "extends": "@audit/config/tsconfig/nestjs.json",
+  "compilerOptions": { "types": ["node", "jest"] },
+  "include": ["src", "test"]
+}

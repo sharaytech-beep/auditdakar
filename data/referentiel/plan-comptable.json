@@ -1,0 +1,291 @@
+[
+  { "number": "10", "label": "Capital", "normalSide": "C" },
+  { "number": "101", "label": "Capital social", "normalSide": "C" },
+  { "number": "104", "label": "Primes liées au capital social", "normalSide": "C" },
+  { "number": "106", "label": "Écarts de réévaluation", "normalSide": "C" },
+  { "number": "109", "label": "Apporteurs, capital souscrit, non appelé", "normalSide": "D" },
+  { "number": "11", "label": "Réserves", "normalSide": "C" },
+  { "number": "111", "label": "Réserve légale", "normalSide": "C" },
+  { "number": "112", "label": "Réserves statutaires ou contractuelles", "normalSide": "C" },
+  { "number": "113", "label": "Réserves réglementées", "normalSide": "C" },
+  { "number": "118", "label": "Autres réserves", "normalSide": "C" },
+  { "number": "12", "label": "Report à nouveau", "normalSide": "C" },
+  { "number": "121", "label": "Report à nouveau créditeur", "normalSide": "C" },
+  { "number": "129", "label": "Report à nouveau débiteur", "normalSide": "D" },
+  { "number": "13", "label": "Résultat net de l'exercice", "normalSide": "C" },
+  { "number": "131", "label": "Résultat net : bénéfice", "normalSide": "C" },
+  { "number": "139", "label": "Résultat net : perte", "normalSide": "D" },
+  { "number": "14", "label": "Subventions d'investissement", "normalSide": "C" },
+  { "number": "141", "label": "Subventions d'équipement", "normalSide": "C" },
+  { "number": "15", "label": "Provisions réglementées et fonds assimilés", "normalSide": "C" },
+  { "number": "151", "label": "Amortissements dérogatoires", "normalSide": "C" },
+  { "number": "16", "label": "Emprunts et dettes assimilées", "normalSide": "C" },
+  { "number": "161", "label": "Emprunts obligataires", "normalSide": "C" },
+  {
+    "number": "162",
+    "label": "Emprunts et dettes auprès des établissements de crédit",
+    "normalSide": "C"
+  },
+  { "number": "163", "label": "Avances reçues de l'État", "normalSide": "C" },
+  { "number": "164", "label": "Avances reçues et comptes courants bloqués", "normalSide": "C" },
+  { "number": "165", "label": "Dépôts et cautionnements reçus", "normalSide": "C" },
+  { "number": "166", "label": "Intérêts courus", "normalSide": "C" },
+  { "number": "168", "label": "Autres emprunts et dettes", "normalSide": "C" },
+  { "number": "17", "label": "Dettes de location-acquisition", "normalSide": "C" },
+  {
+    "number": "18",
+    "label": "Dettes liées à des participations et comptes de liaison",
+    "normalSide": "C"
+  },
+  { "number": "19", "label": "Provisions pour risques et charges", "normalSide": "C" },
+  { "number": "191", "label": "Provisions pour litiges", "normalSide": "C" },
+  {
+    "number": "196",
+    "label": "Provisions pour pensions et obligations similaires",
+    "normalSide": "C"
+  },
+  { "number": "20", "label": "Charges immobilisées", "normalSide": "D" },
+  { "number": "21", "label": "Immobilisations incorporelles", "normalSide": "D" },
+  { "number": "211", "label": "Frais de développement", "normalSide": "D" },
+  {
+    "number": "212",
+    "label": "Brevets, licences, concessions et droits similaires",
+    "normalSide": "D"
+  },
+  { "number": "213", "label": "Logiciels et sites internet", "normalSide": "D" },
+  { "number": "215", "label": "Fonds commercial", "normalSide": "D" },
+  { "number": "22", "label": "Terrains", "normalSide": "D" },
+  {
+    "number": "23",
+    "label": "Bâtiments, installations techniques et agencements",
+    "normalSide": "D"
+  },
+  {
+    "number": "231",
+    "label": "Bâtiments industriels, agricoles, administratifs et commerciaux sur sol propre",
+    "normalSide": "D"
+  },
+  {
+    "number": "234",
+    "label": "Aménagements, agencements et installations techniques",
+    "normalSide": "D"
+  },
+  { "number": "24", "label": "Matériel, mobilier et actifs biologiques", "normalSide": "D" },
+  { "number": "241", "label": "Matériel et outillage industriel et commercial", "normalSide": "D" },
+  { "number": "244", "label": "Matériel et mobilier", "normalSide": "D" },
+  { "number": "245", "label": "Matériel de transport", "normalSide": "D" },
+  { "number": "25", "label": "Avances et acomptes versés sur immobilisations", "normalSide": "D" },
+  { "number": "26", "label": "Titres de participation", "normalSide": "D" },
+  { "number": "27", "label": "Autres immobilisations financières", "normalSide": "D" },
+  { "number": "271", "label": "Prêts et créances", "normalSide": "D" },
+  { "number": "275", "label": "Dépôts et cautionnements versés", "normalSide": "D" },
+  { "number": "28", "label": "Amortissements", "normalSide": "C" },
+  {
+    "number": "281",
+    "label": "Amortissements des immobilisations incorporelles",
+    "normalSide": "C"
+  },
+  {
+    "number": "283",
+    "label": "Amortissements des bâtiments, installations techniques et agencements",
+    "normalSide": "C"
+  },
+  { "number": "284", "label": "Amortissements du matériel", "normalSide": "C" },
+  { "number": "29", "label": "Dépréciations des immobilisations", "normalSide": "C" },
+  { "number": "31", "label": "Marchandises", "normalSide": "D" },
+  { "number": "311", "label": "Marchandises A", "normalSide": "D" },
+  { "number": "32", "label": "Matières premières et fournitures liées", "normalSide": "D" },
+  { "number": "33", "label": "Autres approvisionnements", "normalSide": "D" },
+  { "number": "34", "label": "Produits en cours", "normalSide": "D" },
+  { "number": "35", "label": "Services en cours", "normalSide": "D" },
+  { "number": "36", "label": "Produits finis", "normalSide": "D" },
+  { "number": "37", "label": "Produits intermédiaires et résiduels", "normalSide": "D" },
+  {
+    "number": "38",
+    "label": "Stocks en cours de route, en consignation ou en dépôt",
+    "normalSide": "D"
+  },
+  {
+    "number": "39",
+    "label": "Dépréciations des stocks et encours de production",
+    "normalSide": "C"
+  },
+  { "number": "40", "label": "Fournisseurs et comptes rattachés", "normalSide": "C" },
+  { "number": "401", "label": "Fournisseurs, dettes en compte", "normalSide": "C" },
+  { "number": "402", "label": "Fournisseurs, effets à payer", "normalSide": "C" },
+  { "number": "408", "label": "Fournisseurs, factures non parvenues", "normalSide": "C" },
+  { "number": "409", "label": "Fournisseurs débiteurs", "normalSide": "D" },
+  { "number": "41", "label": "Clients et comptes rattachés", "normalSide": "D" },
+  { "number": "411", "label": "Clients", "normalSide": "D" },
+  { "number": "412", "label": "Clients, effets à recevoir en portefeuille", "normalSide": "D" },
+  { "number": "416", "label": "Créances clients litigieuses ou douteuses", "normalSide": "D" },
+  { "number": "418", "label": "Clients, produits à recevoir", "normalSide": "D" },
+  { "number": "419", "label": "Clients créditeurs", "normalSide": "C" },
+  { "number": "42", "label": "Personnel", "normalSide": "C" },
+  { "number": "421", "label": "Personnel, avances et acomptes", "normalSide": "D" },
+  { "number": "422", "label": "Personnel, rémunérations dues", "normalSide": "C" },
+  {
+    "number": "428",
+    "label": "Personnel, charges à payer et produits à recevoir",
+    "normalSide": "C"
+  },
+  { "number": "43", "label": "Organismes sociaux", "normalSide": "C" },
+  { "number": "431", "label": "Sécurité sociale", "normalSide": "C" },
+  { "number": "432", "label": "Caisses de retraite complémentaire", "normalSide": "C" },
+  { "number": "44", "label": "État et collectivités publiques", "normalSide": "C" },
+  { "number": "441", "label": "État, impôt sur les bénéfices", "normalSide": "C" },
+  { "number": "442", "label": "État, autres impôts et taxes", "normalSide": "C" },
+  { "number": "443", "label": "État, TVA facturée", "normalSide": "C" },
+  { "number": "444", "label": "État, TVA due ou crédit de TVA", "normalSide": "C" },
+  { "number": "445", "label": "État, TVA récupérable", "normalSide": "D" },
+  { "number": "447", "label": "État, impôts retenus à la source", "normalSide": "C" },
+  { "number": "45", "label": "Organismes internationaux", "normalSide": "C" },
+  { "number": "46", "label": "Apporteurs, associés et groupe", "normalSide": "C" },
+  { "number": "462", "label": "Associés, comptes courants", "normalSide": "C" },
+  { "number": "465", "label": "Associés, dividendes à payer", "normalSide": "C" },
+  { "number": "47", "label": "Débiteurs et créditeurs divers", "normalSide": "C" },
+  { "number": "471", "label": "Débiteurs et créditeurs divers", "normalSide": "C" },
+  { "number": "476", "label": "Charges constatées d'avance", "normalSide": "D" },
+  { "number": "477", "label": "Produits constatés d'avance", "normalSide": "C" },
+  { "number": "48", "label": "Créances et dettes hors activités ordinaires", "normalSide": "C" },
+  { "number": "481", "label": "Fournisseurs d'investissements", "normalSide": "C" },
+  {
+    "number": "49",
+    "label": "Dépréciations et provisions pour risques à court terme (tiers)",
+    "normalSide": "C"
+  },
+  { "number": "491", "label": "Dépréciations des comptes clients", "normalSide": "C" },
+  { "number": "50", "label": "Titres de placement", "normalSide": "D" },
+  { "number": "51", "label": "Valeurs à encaisser", "normalSide": "D" },
+  { "number": "52", "label": "Banques", "normalSide": "D" },
+  { "number": "521", "label": "Banques locales", "normalSide": "D" },
+  { "number": "53", "label": "Établissements financiers et assimilés", "normalSide": "D" },
+  { "number": "54", "label": "Instruments de trésorerie", "normalSide": "D" },
+  { "number": "55", "label": "Instruments de monnaie électronique", "normalSide": "D" },
+  { "number": "56", "label": "Banques, crédits de trésorerie et d'escompte", "normalSide": "C" },
+  { "number": "57", "label": "Caisse", "normalSide": "D" },
+  { "number": "571", "label": "Caisse siège social", "normalSide": "D" },
+  {
+    "number": "58",
+    "label": "Régies d'avances, accréditifs et virements internes",
+    "normalSide": "D"
+  },
+  {
+    "number": "59",
+    "label": "Dépréciations et provisions pour risques à court terme (trésorerie)",
+    "normalSide": "C"
+  },
+  { "number": "60", "label": "Achats et variations de stocks", "normalSide": "D" },
+  { "number": "601", "label": "Achats de marchandises", "normalSide": "D" },
+  {
+    "number": "602",
+    "label": "Achats de matières premières et fournitures liées",
+    "normalSide": "D"
+  },
+  { "number": "603", "label": "Variations des stocks de biens achetés", "normalSide": "D" },
+  {
+    "number": "604",
+    "label": "Achats stockés de matières et fournitures consommables",
+    "normalSide": "D"
+  },
+  { "number": "605", "label": "Autres achats", "normalSide": "D" },
+  { "number": "608", "label": "Achats d'emballages", "normalSide": "D" },
+  { "number": "61", "label": "Transports", "normalSide": "D" },
+  { "number": "62", "label": "Services extérieurs", "normalSide": "D" },
+  { "number": "621", "label": "Sous-traitance générale", "normalSide": "D" },
+  { "number": "622", "label": "Locations, charges locatives", "normalSide": "D" },
+  { "number": "623", "label": "Redevances de location-acquisition", "normalSide": "D" },
+  {
+    "number": "624",
+    "label": "Entretien, réparations, remise en état et maintenance",
+    "normalSide": "D"
+  },
+  { "number": "625", "label": "Primes d'assurance", "normalSide": "D" },
+  { "number": "627", "label": "Publicité, publications, relations publiques", "normalSide": "D" },
+  { "number": "628", "label": "Frais de télécommunications", "normalSide": "D" },
+  { "number": "63", "label": "Autres services extérieurs", "normalSide": "D" },
+  { "number": "631", "label": "Frais bancaires", "normalSide": "D" },
+  { "number": "632", "label": "Rémunérations d'intermédiaires et de conseils", "normalSide": "D" },
+  { "number": "633", "label": "Frais de formation du personnel", "normalSide": "D" },
+  { "number": "638", "label": "Autres charges externes", "normalSide": "D" },
+  { "number": "64", "label": "Impôts et taxes", "normalSide": "D" },
+  { "number": "641", "label": "Impôts et taxes directs", "normalSide": "D" },
+  { "number": "645", "label": "Impôts et taxes indirects", "normalSide": "D" },
+  { "number": "646", "label": "Droits d'enregistrement", "normalSide": "D" },
+  { "number": "647", "label": "Pénalités, amendes fiscales", "normalSide": "D" },
+  { "number": "65", "label": "Autres charges", "normalSide": "D" },
+  {
+    "number": "651",
+    "label": "Pertes sur créances clients et autres débiteurs",
+    "normalSide": "D"
+  },
+  {
+    "number": "659",
+    "label": "Charges pour dépréciations et provisions pour risques à court terme d'exploitation",
+    "normalSide": "D"
+  },
+  { "number": "66", "label": "Charges de personnel", "normalSide": "D" },
+  {
+    "number": "661",
+    "label": "Rémunérations directes versées au personnel national",
+    "normalSide": "D"
+  },
+  {
+    "number": "662",
+    "label": "Rémunérations directes versées au personnel non national",
+    "normalSide": "D"
+  },
+  { "number": "664", "label": "Charges sociales", "normalSide": "D" },
+  { "number": "67", "label": "Frais financiers et charges assimilées", "normalSide": "D" },
+  { "number": "671", "label": "Intérêts des emprunts", "normalSide": "D" },
+  { "number": "676", "label": "Pertes de change financières", "normalSide": "D" },
+  { "number": "68", "label": "Dotations aux amortissements", "normalSide": "D" },
+  { "number": "681", "label": "Dotations aux amortissements d'exploitation", "normalSide": "D" },
+  { "number": "69", "label": "Dotations aux provisions et aux dépréciations", "normalSide": "D" },
+  {
+    "number": "691",
+    "label": "Dotations aux provisions et aux dépréciations d'exploitation",
+    "normalSide": "D"
+  },
+  { "number": "70", "label": "Ventes", "normalSide": "C" },
+  { "number": "701", "label": "Ventes de marchandises", "normalSide": "C" },
+  { "number": "702", "label": "Ventes de produits finis", "normalSide": "C" },
+  { "number": "705", "label": "Travaux facturés", "normalSide": "C" },
+  { "number": "706", "label": "Services vendus", "normalSide": "C" },
+  { "number": "707", "label": "Produits accessoires", "normalSide": "C" },
+  { "number": "71", "label": "Subventions d'exploitation", "normalSide": "C" },
+  { "number": "72", "label": "Production immobilisée", "normalSide": "C" },
+  {
+    "number": "73",
+    "label": "Variations des stocks de biens et de services produits",
+    "normalSide": "C"
+  },
+  { "number": "75", "label": "Autres produits", "normalSide": "C" },
+  { "number": "77", "label": "Revenus financiers et produits assimilés", "normalSide": "C" },
+  { "number": "771", "label": "Intérêts de prêts et créances diverses", "normalSide": "C" },
+  { "number": "776", "label": "Gains de change financiers", "normalSide": "C" },
+  { "number": "78", "label": "Transferts de charges", "normalSide": "C" },
+  {
+    "number": "79",
+    "label": "Reprises de provisions, de dépréciations et autres",
+    "normalSide": "C"
+  },
+  {
+    "number": "81",
+    "label": "Valeurs comptables des cessions d'immobilisations",
+    "normalSide": "D"
+  },
+  { "number": "82", "label": "Produits des cessions d'immobilisations", "normalSide": "C" },
+  { "number": "83", "label": "Charges hors activités ordinaires", "normalSide": "D" },
+  { "number": "84", "label": "Produits hors activités ordinaires", "normalSide": "C" },
+  { "number": "85", "label": "Dotations hors activités ordinaires", "normalSide": "D" },
+  {
+    "number": "86",
+    "label": "Reprises de charges, provisions et dépréciations HAO",
+    "normalSide": "C"
+  },
+  { "number": "87", "label": "Participation des travailleurs", "normalSide": "D" },
+  { "number": "88", "label": "Subventions d'équilibre", "normalSide": "C" },
+  { "number": "89", "label": "Impôts sur le résultat", "normalSide": "D" },
+  { "number": "891", "label": "Impôts sur les bénéfices de l'exercice", "normalSide": "D" }
+]

@@ -1,0 +1,253 @@
+import { Controller, Get, Injectable, Module, NotFoundException, Param, Res } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { formatAmount, ROLE_LABELS, visaCircuit } from '@audit/shared';
+import type { Response } from 'express';
+import { actor } from '../core/context';
+import { auditEvent, Db, type Tx } from '../core/db';
+import { Can, Id } from '../core/http';
+import { missionAccess, userNames } from '../missions/access';
+import { MissionsModule, MissionsService } from '../missions/missions';
+import { tableWorkbook } from './excel';
+import { page, PdfService, table } from './pdf';
+
+export const EFFECTS: Record<string, string> = {
+  RESULTAT: 'Résultat',
+  CAPITAUX: 'Capitaux propres',
+  PRESENTATION: 'Présentation',
+};
+const STATUS: Record<string, string> = { OUVERT: 'Ouvert', REPONDU: 'Répondu', CLOTURE: 'Clôturé' };
+
+@Injectable()
+export class SynthesisService {
+  constructor(
+    private readonly db: Db,
+    private readonly missions: MissionsService,
+  ) {}
+
+  async build(tx: Tx, missionId: string) {
+    const { mission } = await missionAccess(tx, missionId);
+    const [sheets, anomalies, notes] = [
+      await tx.worksheet.findMany({
+        where: { missionId },
+        include: { visas: { where: { revokedAt: null } } },
+        orderBy: { createdAt: 'asc' },
+      }),
+      await tx.anomaly.findMany({ where: { missionId }, orderBy: { createdAt: 'asc' } }),
+      await tx.reviewNote.findMany({
+        where: { missionId, status: { not: 'CLOTURE' } },
+        include: { worksheet: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ];
+    const names = await userNames(
+      tx,
+      notes.flatMap((n) => [n.authorId, n.assigneeId]),
+    );
+    const progress = (await this.missions.progress(tx, [missionId])).get(missionId)!;
+    const circuit = visaCircuit(mission);
+    const sheet = new Map(sheets.map((s) => [s.id, s]));
+    // Seules les anomalies au-dessus du seuil insignifiant et non corrigées entrent dans le cumul.
+    const retained = anomalies.filter((a) => !a.corrected && a.amount > mission.trivialThreshold);
+    const cumulative = retained
+      .filter((a) => a.effect !== 'PRESENTATION')
+      .reduce((s, a) => s + a.amount, 0n);
+    return {
+      mission: {
+        id: mission.id,
+        entity: mission.entity.name,
+        fiscalYear: mission.fiscalYear,
+        status: mission.status,
+      },
+      thresholds: {
+        materiality: mission.materiality,
+        planning: mission.planningMateriality,
+        trivial: mission.trivialThreshold,
+      },
+      anomalies: anomalies.map((a) => ({
+        ...a,
+        retained: retained.includes(a),
+        worksheet: sheet.get(a.worksheetId)?.title ?? '',
+        cycleCode: sheet.get(a.worksheetId)?.cycleCode ?? '',
+      })),
+      cumulative,
+      exceeds: cumulative > mission.materiality,
+      openNotes: notes.map((n) => ({
+        id: n.id,
+        worksheetId: n.worksheetId,
+        text: n.text,
+        status: n.status,
+        cycleCode: n.worksheet.cycleCode,
+        worksheet: n.worksheet.title,
+        author: names[n.authorId] ?? '',
+        assignee: names[n.assigneeId ?? ''] ?? '',
+        createdAt: n.createdAt,
+      })),
+      missingVisas: sheets
+        .filter((s) => s.visas.length < circuit.length)
+        .map((s) => ({
+          worksheetId: s.id,
+          cycleCode: s.cycleCode,
+          worksheet: s.title,
+          done: s.visas.length,
+          total: circuit.length,
+          next: circuit[s.visas.length]!,
+        })),
+      worksheets: sheets.length,
+      progress,
+      calendar: {
+        planningOn: mission.planningOn,
+        interimOn: mission.interimOn,
+        finalOn: mission.finalOn,
+        reportOn: mission.reportOn,
+      },
+    };
+  }
+  get(id: string) {
+    return this.db.tenant((tx) => this.build(tx, id));
+  }
+  forExport(id: string, format: string) {
+    return this.db.tenant(async (tx) => {
+      await missionAccess(tx, id, 'mission.export');
+      const data = await this.build(tx, id);
+      await auditEvent(tx, 'export.synthese', { type: 'missions', id, missionId: id }, { format });
+      return {
+        data,
+        cabinet: (await tx.cabinet.findUniqueOrThrow({ where: { id: actor().cabinetId } })).name,
+      };
+    });
+  }
+
+  dashboard() {
+    return this.db.tenant(async (tx) => {
+      const missions = await tx.mission.findMany({
+        where: { status: 'EN_COURS' },
+        include: { entity: true, members: true },
+      });
+      const ids = missions.map((m) => m.id);
+      const progress = await this.missions.progress(tx, ids);
+      const notes = await tx.reviewNote.findMany({
+        where: { missionId: { in: ids }, status: { not: 'CLOTURE' } },
+        select: { assigneeId: true },
+      });
+      const members = await tx.cabinetMember.findMany({
+        where: { active: true, role: { not: 'ADMIN_CABINET' } },
+        include: { user: true },
+      });
+      const today = new Date(new Date().toISOString().slice(0, 10));
+      const rows = missions.map((m) => ({
+        id: m.id,
+        entity: m.entity.name,
+        fiscalYear: m.fiscalYear,
+        progress: progress.get(m.id)!.total,
+        reportOn: m.reportOn,
+        late: !!m.reportOn && m.reportOn < today,
+      }));
+      return {
+        inProgress: rows.length,
+        late: rows.filter((r) => r.late).length,
+        openNotes: notes.length,
+        closed: await tx.mission.count({ where: { status: 'CLOTUREE' } }),
+        missions: rows,
+        workload: members
+          .map((m) => ({
+            userId: m.userId,
+            name: m.user.fullName,
+            role: m.role,
+            missions: missions.filter((x) => x.members.some((y) => y.userId === m.userId)).length,
+            openNotes: notes.filter((n) => n.assigneeId === m.userId).length,
+          }))
+          .sort((a, b) => b.missions - a.missions),
+      };
+    });
+  }
+}
+type Synthesis = Awaited<ReturnType<SynthesisService['build']>>;
+
+const anomalyRows = (d: Synthesis) =>
+  d.anomalies.map(
+    (a) =>
+      [
+        a.cycleCode,
+        a.worksheet,
+        a.description,
+        EFFECTS[a.effect]!,
+        a.corrected ? 'Corrigée' : a.retained ? 'Retenue' : 'Insignifiante',
+        a.amount,
+      ] as const,
+  );
+export function synthesisHtml(d: Synthesis, cabinet: string) {
+  return page(
+    'Synthèse de la mission',
+    `${cabinet} — ${d.mission.entity} — exercice ${d.mission.fiscalYear}`,
+    `
+    <h2>Anomalies relevées</h2>${table(
+      ['Cycle', 'Feuille', 'Description', 'Effet', 'Suite', 'Montant (FCFA)'],
+      anomalyRows(d).map((r) => [...r.slice(0, 5).map(String), formatAmount(r[5])]),
+      [5],
+    )}
+    <p><b>Cumul des anomalies non corrigées :</b> ${formatAmount(d.cumulative)} FCFA — seuil de signification : ${formatAmount(d.thresholds.materiality)} FCFA — <b${d.exceeds ? ' class="s"' : ''}>${d.exceeds ? 'seuil dépassé' : 'sous le seuil'}</b></p>
+    <h2>Points ouverts</h2>${table(
+      ['Cycle', 'Feuille', 'Note', 'Statut', 'Destinataire'],
+      d.openNotes.map((n) => [n.cycleCode, n.worksheet, n.text, STATUS[n.status]!, n.assignee]),
+    )}
+    <h2>Avancement par cycle</h2>${table(
+      ['Cycle', 'Avancement'],
+      Object.entries(d.progress.cycles).map(([c, p]) => [c, `${p} %`]),
+      [1],
+    )}
+    <h2>Visas manquants</h2>${table(
+      ['Cycle', 'Feuille', 'Visas', 'Prochain visa'],
+      d.missingVisas.map((v) => [
+        v.cycleCode,
+        v.worksheet,
+        `${v.done}/${v.total}`,
+        ROLE_LABELS[v.next],
+      ]),
+    )}`,
+  );
+}
+
+@ApiTags('Synthèses et tableaux de bord')
+@Controller()
+class SynthesisController {
+  constructor(
+    private readonly s: SynthesisService,
+    private readonly pdf: PdfService,
+  ) {}
+  @Get('dashboard') @Can('dashboard.cabinet') dashboard() {
+    return this.s.dashboard();
+  }
+  @Get('missions/:id/synthesis') get(@Id() id: string) {
+    return this.s.get(id);
+  }
+  @Get('missions/:id/synthesis/:format') async export(
+    @Id() id: string,
+    @Param('format') format: string,
+    @Res() res: Response,
+  ) {
+    if (!['pdf', 'xlsx'].includes(format)) throw new NotFoundException();
+    const { data, cabinet } = await this.s.forExport(id, format);
+    const body =
+      format === 'pdf'
+        ? await this.pdf.render(synthesisHtml(data, cabinet))
+        : await tableWorkbook(
+            'Anomalies',
+            ['Cycle', 'Feuille', 'Description', 'Effet', 'Suite', 'Montant'],
+            anomalyRows(data).map((r) => [...r]),
+          );
+    res
+      .type(format)
+      .setHeader(
+        'Content-Disposition',
+        `attachment; filename="synthese-${data.mission.fiscalYear}.${format}"`,
+      );
+    res.send(body);
+  }
+}
+@Module({
+  imports: [MissionsModule],
+  controllers: [SynthesisController],
+  providers: [SynthesisService],
+  exports: [SynthesisService],
+})
+export class SynthesisModule {}

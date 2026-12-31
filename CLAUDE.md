@@ -46,6 +46,8 @@ Code en anglais, interface et documentation en **français**. Dates au format JJ
 ## 6. Design
 Interface professionnelle, sobre et dense (outil de travail quotidien) : tableaux lisibles, navigation latérale par mission et par cycle, raccourcis clavier, statuts de visa très visibles. Ergonomie calquée sur le prototype du client.
 
+**Charte (M. Gerald Becker, 31/12/2026, D15)** : **bleu canard** (couleur principale), **gris** et **blanc** ; **jaune moutarde très peu**, réservé à un petit accent (élément actif, point d'attention), jamais en grande surface ; police **Poppins**, hébergée avec l'application. Couleurs définies une seule fois dans `apps/web/src/app/globals.css`.
+
 ## 7. Définition de terminé (chaque module)
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` passent ; tests d'isolation RLS et de piste d'audit à jour.
 - [ ] Endpoints documentés dans Swagger ; validation Zod des entrées.

@@ -15,3 +15,6 @@ docs/prototype/captures/
 
 # Cache de compilation TypeScript
 *.tsbuildinfo
+
+# Base et fichiers locaux de développement (PC sans Docker)
+.local/

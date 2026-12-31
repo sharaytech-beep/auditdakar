@@ -1,15 +1,15 @@
 services:
   db:
     image: postgres:16-alpine
-    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: audit }
-    ports: ["5432:5432"]
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
+    ports: ['5432:5432']
     volumes:
       - db:/var/lib/postgresql/data
-      - ./infra/postgres/init:/docker-entrypoint-initdb.d   # création des rôles app_migrator et app_user (module 02)
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d # rôles app_migrator et app_user, bases audit et audit_test
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ['6379:6379']
 
   minio:
     image: minio/minio
@@ -17,17 +17,24 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: minio12345
-      MINIO_KMS_SECRET_KEY: "audit-key:PKNd/egLlJxOo5mnHhPW57QaKUGUQ5OrmPRghoDetik="   # dev uniquement, SSE-S3
-    ports: ["9000:9000", "9001:9001"]
+      MINIO_KMS_SECRET_KEY: 'audit-key:PKNd/egLlJxOo5mnHhPW57QaKUGUQ5OrmPRghoDetik=' # dev uniquement, SSE-S3
+    ports: ['9000:9000', '9001:9001']
     volumes: [minio:/data]
+
+  minio-init:
+    image: minio/mc
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "until mc alias set local http://minio:9000 minio minio12345; do sleep 1; done;
+      mc mb --ignore-existing local/audit-documents && mc anonymous set none local/audit-documents && mc encrypt set sse-s3 local/audit-documents"
 
   clamav:
     image: clamav/clamav:stable
-    ports: ["3310:3310"]
+    ports: ['3310:3310']
 
   mailpit:
     image: axllent/mailpit
-    ports: ["8025:8025", "1025:1025"]
+    ports: ['8025:8025', '1025:1025']
 
 volumes:
   db:

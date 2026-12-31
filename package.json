@@ -1,0 +1,50 @@
+{
+  "name": "audit-saas",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/with-memory-limit.mjs turbo run dev",
+    "build": "node scripts/with-memory-limit.mjs turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "node scripts/with-memory-limit.mjs turbo run typecheck",
+    "test": "node scripts/with-memory-limit.mjs turbo run test",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:local": "node scripts/local-db.mjs",
+    "db:generate": "pnpm --filter @audit/api db:generate",
+    "db:migrate": "pnpm --filter @audit/api db:migrate",
+    "db:seed": "pnpm --filter @audit/api db:seed",
+    "prepare": "node .husky/install.mjs"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}": "prettier --write"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@prisma/client",
+      "@prisma/engines",
+      "@swc/core",
+      "@tailwindcss/oxide",
+      "esbuild",
+      "prisma",
+      "sharp",
+      "unrs-resolver",
+      "msgpackr-extract"
+    ]
+  },
+  "devDependencies": {
+    "@audit/config": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^22.20.7",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript": "~5.9.3"
+  }
+}

@@ -1,0 +1,282 @@
+import { z } from 'zod';
+import { GLOBAL_ROLES, MISSION_ROLES } from './permissions';
+
+const text = (max: number) => z.string().trim().min(1, 'Champ obligatoire').max(max);
+const optional = (max: number) => z.string().trim().max(max).nullish();
+export const isoDate = z.iso.date('Date invalide (AAAA-MM-JJ)');
+/** Montant FCFA positif, transmis en texte pour ne jamais passer par un flottant. */
+export const amount = z.string().regex(/^\d{1,18}$/, 'Montant entier en FCFA attendu');
+export const uuid = z.uuid();
+export const email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Adresse e-mail invalide').max(254));
+
+export const newPassword = z
+  .string()
+  .min(12, 'Le mot de passe doit contenir au moins 12 caractères')
+  .max(128, 'Le mot de passe est trop long');
+
+// --- Connexion et compte
+export const loginSchema = z.strictObject({ email, password: z.string().min(1).max(128) });
+export const secondFactorSchema = z.strictObject({
+  method: z.enum(['totp', 'email', 'backup']),
+  code: z.string().trim().min(6).max(20),
+});
+export const totpConfirmSchema = z.strictObject({
+  code: z.string().regex(/^\d{6}$/, 'Code à 6 chiffres attendu'),
+});
+export const acceptInvitationSchema = z.strictObject({
+  token: z.string().min(32).max(128),
+  fullName: text(120),
+  password: newPassword,
+});
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1).max(128),
+  newPassword,
+});
+export const selectCabinetSchema = z.strictObject({ cabinetId: uuid });
+
+// --- Cabinets et utilisateurs
+export const createCabinetSchema = z.strictObject({
+  name: text(160),
+  orderNumber: optional(60),
+  country: z.string().regex(/^[A-Z]{2}$/, 'Code pays à 2 lettres'),
+  address: optional(300),
+  adminEmail: email,
+});
+export const updateCabinetSchema = z.strictObject({
+  name: text(160),
+  orderNumber: optional(60),
+  address: optional(300),
+  retentionYears: z.number().int().min(10, 'Conservation de 10 ans au minimum').max(30),
+});
+export const inviteSchema = z.strictObject({ email, role: z.enum(GLOBAL_ROLES) });
+export const updateMemberSchema = z.strictObject({
+  role: z.enum(GLOBAL_ROLES),
+  active: z.boolean(),
+});
+
+// --- Référentiel
+export const cycleRuleSchema = z.strictObject({
+  prefix: z.string().regex(/^[1-9]\d{0,7}$/, 'Préfixe de compte invalide'),
+  cycleCode: z.string().regex(/^A([1-9]|1[0-3])$/, 'Cycle A1 à A13 attendu'),
+});
+
+// --- Clients, mandats, missions
+export const entitySchema = z.strictObject({
+  name: text(200),
+  legalForm: optional(40),
+  rccm: optional(60),
+  taxId: optional(60),
+  sector: optional(120),
+  address: optional(300),
+  managers: optional(500),
+  contactName: optional(120),
+  contactEmail: email.nullish().or(z.literal('')),
+  groupName: optional(160),
+});
+export const mandateSchema = z
+  .strictObject({
+    type: z.enum(['LEGAL', 'CONTRACTUEL']),
+    appointedOn: isoDate,
+    appointedBy: optional(160),
+    firstYear: z.number().int().min(2000).max(2100),
+    lastYear: z.number().int().min(2000).max(2100),
+    coAuditor: optional(160),
+  })
+  .refine((m) => m.lastYear >= m.firstYear, {
+    path: ['lastYear'],
+    message: 'Le dernier exercice précède le premier',
+  });
+const missionFields = {
+  startsOn: isoDate,
+  endsOn: isoDate,
+  planningOn: isoDate.nullish(),
+  interimOn: isoDate.nullish(),
+  finalOn: isoDate.nullish(),
+  reportOn: isoDate.nullish(),
+  materiality: amount,
+  planningMateriality: amount,
+  trivialThreshold: amount,
+  /** Seuil d'écart en % (10 = 10 %). */
+  variationPercent: z.number().int().min(0).max(1000),
+  visaLevels: z.union([z.literal(2), z.literal(3)]),
+  eqcrRequired: z.boolean(),
+};
+interface MissionRange {
+  startsOn: string;
+  endsOn: string;
+  materiality: string;
+  planningMateriality: string;
+  trivialThreshold: string;
+}
+const missionRules = (m: MissionRange, ctx: z.RefinementCtx) => {
+  if (m.endsOn <= m.startsOn)
+    ctx.addIssue({
+      code: 'custom',
+      path: ['endsOn'],
+      message: "La fin de l'exercice doit suivre son début",
+    });
+  const amounts = [m.materiality, m.planningMateriality, m.trivialThreshold];
+  if (!amounts.every((a) => /^\d{1,18}$/.test(a))) return;
+  if (BigInt(m.planningMateriality) > BigInt(m.materiality))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['planningMateriality'],
+      message: 'Doit être inférieur ou égal au seuil de signification',
+    });
+  if (BigInt(m.trivialThreshold) > BigInt(m.planningMateriality))
+    ctx.addIssue({
+      code: 'custom',
+      path: ['trivialThreshold'],
+      message: 'Doit être inférieur ou égal au seuil de planification',
+    });
+};
+export const createMissionSchema = z
+  .strictObject({
+    mandateId: uuid,
+    fiscalYear: z.number().int().min(2000).max(2100),
+    ...missionFields,
+  })
+  .superRefine(missionRules);
+export const updateMissionSchema = z.strictObject(missionFields).superRefine(missionRules);
+export const missionMemberSchema = z.strictObject({ userId: uuid, role: z.enum(MISSION_ROLES) });
+
+// --- Dossier permanent
+export const PERMANENT_SECTIONS = {
+  STATUTS: 'Statuts',
+  ORGANIGRAMME: 'Organigramme',
+  CONTRATS: 'Contrats clés',
+  PROCES_VERBAUX: "Procès-verbaux d'assemblées",
+  AUTRES: 'Autres documents permanents',
+} as const;
+export const permanentItemSchema = z
+  .strictObject({
+    section: z.enum(Object.keys(PERMANENT_SECTIONS) as [keyof typeof PERMANENT_SECTIONS]),
+    title: text(200),
+    description: optional(2000),
+    documentDate: isoDate.nullish(),
+    validFrom: isoDate.nullish(),
+    validUntil: isoDate.nullish(),
+  })
+  .refine((i) => !i.validFrom || !i.validUntil || i.validUntil >= i.validFrom, {
+    path: ['validUntil'],
+    message: 'La fin de validité précède le début',
+  });
+
+// --- Feuilles de travail
+/** Texte riche volontairement limité : paragraphes et listes de texte brut, donc aucun HTML à nettoyer. */
+export const richTextSchema = z.strictObject({
+  blocks: z
+    .array(
+      z.strictObject({
+        type: z.enum(['p', 'h', 'li']),
+        text: z.string().max(5000),
+        bold: z.boolean().optional(),
+      }),
+    )
+    .max(300),
+});
+export type RichText = z.infer<typeof richTextSchema>;
+export const worksheetSchema = z.strictObject({
+  version: z.number().int().min(1),
+  objectives: z.string().max(5000),
+  findings: richTextSchema,
+  conclusion: richTextSchema,
+});
+export const createWorksheetSchema = z.strictObject({
+  cycleCode: cycleRuleSchema.shape.cycleCode,
+  title: text(200),
+  objectives: z.string().max(5000).default(''),
+});
+export const procedureSchema = z.strictObject({
+  status: z.enum(['A_FAIRE', 'FAIT', 'NON_APPLICABLE', 'CONSTAT']),
+  comment: z.string().max(5000),
+  reference: z.string().max(200),
+});
+export const addProcedureSchema = z.strictObject({ label: text(1000) });
+export const answerSchema = z.strictObject({
+  answer: z.string().max(2000).nullable(),
+  comment: z.string().max(5000),
+});
+export const crossRefSchema = z
+  .strictObject({
+    targetWorksheetId: uuid.nullish(),
+    targetAccount: z
+      .string()
+      .regex(/^\d{2,12}$/)
+      .nullish(),
+    label: optional(200),
+  })
+  .refine(
+    (r) => !!r.targetWorksheetId !== !!r.targetAccount,
+    'Choisissez une feuille ou un compte',
+  );
+export const anomalySchema = z.strictObject({
+  worksheetId: uuid,
+  description: text(2000),
+  amount,
+  effect: z.enum(['RESULTAT', 'CAPITAUX', 'PRESENTATION']),
+  corrected: z.boolean(),
+});
+
+// --- Balances
+export const balanceMappingSchema = z
+  .strictObject({
+    account: z.number().int().min(0).max(100),
+    label: z.number().int().min(0).max(100),
+    debit: z.number().int().min(0).max(100).optional(),
+    credit: z.number().int().min(0).max(100).optional(),
+    signed: z.number().int().min(0).max(100).optional(),
+  })
+  .refine(
+    (m) => m.signed !== undefined || (m.debit !== undefined && m.credit !== undefined),
+    'Choisissez débit et crédit, ou le solde signé',
+  );
+export const balancePeriod = z.enum(['N', 'N1']);
+export const lineCycleSchema = z.strictObject({ cycleCode: cycleRuleSchema.shape.cycleCode });
+export const leadCommentSchema = z.strictObject({
+  /** Vide : commentaire du cycle entier. */
+  account: z.string().regex(/^\d{0,12}$/),
+  text: z.string().max(5000),
+  worksheetId: uuid.nullish(),
+});
+
+// --- Pièces
+export const DOCUMENT_TYPES: Record<string, string[]> = {
+  'application/pdf': ['pdf'],
+  'image/png': ['png'],
+  'image/jpeg': ['jpg', 'jpeg'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['xlsx'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
+  'text/csv': ['csv'],
+};
+export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+export const reasonSchema = z.strictObject({
+  reason: z.string().trim().min(10, 'Motif de 10 caractères au minimum').max(1000),
+});
+
+// --- Notes et visas
+export const reviewNoteSchema = z.strictObject({
+  worksheetId: uuid,
+  procedureId: uuid.nullish(),
+  assigneeId: uuid.nullish(),
+  text: text(5000),
+});
+export const noteReplySchema = z.strictObject({ text: text(5000) });
+
+// --- Report
+export const rollForwardSchema = z.strictObject({
+  noteIds: z.array(uuid).max(500),
+  anomalyIds: z.array(uuid).max(500),
+});
+export const auditQuerySchema = z.object({
+  missionId: uuid.optional(),
+  userId: uuid.optional(),
+  action: z.string().max(60).optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
