@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+.turbo
+coverage
+pnpm-lock.yaml
+apps/api/prisma/migrations
+docs/PRD.md
+CLAUDE.md
+docs/prompts
+.claude
+apps/web/next-env.d.ts
+docs/APPEL_OFFRES_ORIGINAL.md
