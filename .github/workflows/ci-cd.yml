@@ -40,7 +40,14 @@ jobs:
       - run: pnpm typecheck
       - name: Chromium des PDF
         run: pnpm --filter @audit/api exec playwright-core install --with-deps chromium
-      - run: pnpm test
+      - name: Tests
+        run: |
+          set -o pipefail
+          pnpm test 2>&1 | tee /tmp/tests.log || {
+            # Le détail du test en échec apparaît sur la page du contrôle.
+            echo "::error title=Test en échec::$(sed 's/\x1b\[[0-9;]*m//g' /tmp/tests.log | grep -A25 '●' | head -60 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+            exit 1
+          }
 
   navigateur:
     runs-on: ubuntu-latest
