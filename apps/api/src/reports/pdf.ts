@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Injectable, Logger, Module, OnModuleDestroy, Global } from '@nestjs/common';
 import { formatAmount, formatPercent, type RichText } from '@audit/shared';
 import { chromium, type Browser } from 'playwright-core';
@@ -60,6 +61,18 @@ export function leadHtml(d: LeadExport) {
   );
 }
 
+/** Police de la charte, incluse dans le document : aucun appel réseau, même rendu sur tous les serveurs. */
+let fontFaces: string | undefined;
+const poppins = () =>
+  (fontFaces ??= [400, 600, 700]
+    .map((weight) => {
+      const file = require.resolve(
+        `@fontsource/poppins/files/poppins-latin-${weight}-normal.woff2`,
+      );
+      return `@font-face{font-family:Poppins;font-weight:${weight};src:url(data:font/woff2;base64,${readFileSync(file).toString('base64')})}`;
+    })
+    .join(''));
+
 @Injectable()
 export class PdfService implements OnModuleDestroy {
   private readonly log = new Logger('PDF');
@@ -82,7 +95,7 @@ export class PdfService implements OnModuleDestroy {
     const ctx = await (await this.launch()).newContext({ javaScriptEnabled: false, offline: true });
     try {
       const p = await ctx.newPage();
-      await p.setContent(html);
+      await p.setContent(html.replace('<style>', `<style>${poppins()}`));
       return Buffer.from(
         await p.pdf({
           format: 'A4',

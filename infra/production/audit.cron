@@ -1,0 +1,5 @@
+# À copier dans /etc/cron.d/audit
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+30 2 * * * root bash /opt/audit/infra/production/sauvegarde.sh >> /var/log/audit/sauvegarde.log 2>&1
+15 4 * * * root bash /opt/audit/infra/production/certificat.sh >> /var/log/audit/certificat.log 2>&1
+*/5 * * * * root bash /opt/audit/infra/production/surveillance.sh >> /var/log/audit/surveillance.log 2>&1

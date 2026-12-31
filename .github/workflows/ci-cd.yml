@@ -1,0 +1,165 @@
+name: CI/CD
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TEST_DATABASE_URL: postgresql://app_user:app_user@localhost:5432/audit_test
+  TEST_DATABASE_MIGRATOR_URL: postgresql://app_migrator:app_migrator@localhost:5432/audit_test
+
+jobs:
+  verifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: &postgres
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres_ci }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Comptes PostgreSQL (propriétaire / application soumise à la RLS)
+        run: PGPASSWORD=postgres_ci psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f infra/postgres/init/01-roles.sql
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Chromium des PDF
+        run: pnpm --filter @audit/api exec playwright-core install --with-deps chromium
+      - run: pnpm test
+
+  navigateur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services: *postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: PGPASSWORD=postgres_ci psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f infra/postgres/init/01-roles.sql
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - run: pnpm test:e2e
+
+  securite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Secrets dans le code et l'historique (gitleaks)
+        run: docker run --rm -v "$PWD:/depot" zricethezav/gitleaks:v8.28.0 git /depot --redact --no-banner
+      - name: Analyse statique (Semgrep)
+        run: docker run --rm -v "$PWD:/src" semgrep/semgrep semgrep scan --metrics=off --error --severity ERROR --config p/typescript --config p/nodejs --config p/react --config p/owasp-top-ten
+      - name: Scripts du serveur (ShellCheck)
+        run: shellcheck --severity=warning --external-sources --exclude=SC1090,SC1091 infra/production/*.sh infra/k8s/*.sh
+      - uses: pnpm/action-setup@v4
+      - name: Failles connues des dépendances
+        run: pnpm audit --audit-level high
+
+  # Installe la vraie production (Compose, Nginx, MinIO, Redis, ClamAV), la contrôle, la sauvegarde et la restaure.
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ENV_FICHIER: /tmp/audit/audit.env
+      SAUVEGARDES: /tmp/audit/sauvegardes
+      NODE_TLS_REJECT_UNAUTHORIZED: '0' # certificat provisoire de la CI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Images
+        run: |
+          docker build -t audit-api:ci -f apps/api/Dockerfile .
+          docker build -t audit-web:ci -f apps/web/Dockerfile .
+      - name: Installation
+        run: |
+          mkdir -p .local /tmp/audit/tls /tmp/audit/journaux
+          bash infra/production/creer-secrets.sh
+          sed -i -E 's|^DOMAIN=.*|DOMAIN=localhost|; s|^IMAGE_API=.*|IMAGE_API=audit-api|; s|^IMAGE_WEB=.*|IMAGE_WEB=audit-web|; s|^VERSION=.*|VERSION=ci|; s|^TLS_DIR=.*|TLS_DIR=/tmp/audit/tls|; s|^LOG_DIR=.*|LOG_DIR=/tmp/audit/journaux|; s|^SMTP_HOST=.*|SMTP_HOST=localhost|' "$ENV_FICHIER"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 3 -subj /CN=localhost -keyout /tmp/audit/tls/privkey.pem -out /tmp/audit/tls/fullchain.pem 2>/dev/null
+          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml up -d --wait --wait-timeout 600 nginx
+      - name: Parcours complet avec les vrais services
+        run: |
+          PW="$(docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml exec -T api node dist/cli/main.js demo | sed -n 's/.*fois) : //p')"
+          echo "::add-mask::$PW"; echo "PW=$PW" >> "$GITHUB_ENV"
+          sleep 5
+          node tests/fumee/parcours.mjs https://localhost "$PW"
+      - name: En-têtes et ports
+        run: |
+          curl -sSkI https://localhost/connexion | tee /tmp/entetes
+          for h in strict-transport-security content-security-policy x-content-type-options referrer-policy; do grep -qi "^$h:" /tmp/entetes; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/)" = 301
+          for p in 4000 3000 5432 6379 9000; do ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null || { echo "Port $p ouvert"; exit 1; }; done
+      - name: Sauvegarde, perte totale, restauration
+        run: |
+          bash infra/production/sauvegarde.sh
+          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml exec -T db psql -q -U postgres -d audit -c 'DROP SCHEMA public CASCADE'
+          CONFIRMER=RESTAURER bash infra/production/restauration.sh "$(ls -1d "$SAUVEGARDES"/quotidiennes/* | tail -1)"
+          sleep 5
+          node tests/fumee/parcours.mjs https://localhost "$PW" relecture
+      - if: failure()
+        run: |
+          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml ps -a
+          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml logs --tail 60
+
+  # Activé quand le serveur est prêt : variable de dépôt DEPLOY_ENABLED = true
+  images:
+    needs: [verifications, navigateur, securite, production]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HUB: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - run: |
+          for app in api web; do
+            docker build -t "$HUB/audit-$app:latest" -t "$HUB/audit-$app:$GITHUB_SHA" -f "apps/$app/Dockerfile" .
+            docker push --all-tags "$HUB/audit-$app"
+          done
+
+  demonstration:
+    needs: [images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script_stop: true
+          script: |
+            API="${{ secrets.DOCKERHUB_USERNAME }}/audit-api:${{ github.sha }}"
+            WEB="${{ secrets.DOCKERHUB_USERNAME }}/audit-web:${{ github.sha }}"
+            kubectl -n audit set image deployment/audit-api api="$API" migrate="$API"
+            kubectl -n audit set image deployment/audit-web web="$WEB"
+            ok=1
+            kubectl -n audit rollout status deployment/audit-api --timeout=300s || ok=0
+            kubectl -n audit rollout status deployment/audit-web --timeout=180s || ok=0
+            if [ "$ok" = 0 ]; then
+              kubectl -n audit get pods -o wide
+              kubectl -n audit logs deployment/audit-api -c migrate --tail=60 || true
+              kubectl -n audit logs deployment/audit-api -c api --tail=60 || true
+              exit 1
+            fi

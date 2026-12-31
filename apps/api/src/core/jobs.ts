@@ -55,11 +55,13 @@ export class Jobs implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     await this.worker?.close();
     await this.queue?.close();
-    await this.idle();
+    await Promise.all(this.running);
   }
-  /** Attend la fin des tâches du mode local. */
+  /** Attend la fin des tâches en cours (tests et ligne de commande). */
   async idle() {
     while (this.running.size) await Promise.all(this.running);
+    while (await this.queue?.getJobCountByTypes('active', 'waiting'))
+      await new Promise((r) => setTimeout(r, 200));
   }
 
   create(tx: Tx, type: string, payload: Prisma.InputJsonValue, missionId?: string | null) {

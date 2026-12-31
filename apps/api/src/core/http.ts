@@ -83,7 +83,8 @@ export class RateLimitGuard implements CanActivate {
   canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest<Request>();
     const own = this.reflector.get<number>(LIMIT, ctx.getHandler());
-    this.hit(`all:${req.ip}`, 600);
+    // Large : tout un cabinet partage souvent la même adresse IP. Les routes sensibles ont leur propre limite.
+    this.hit(`all:${req.ip}`, 3000);
     if (own) this.hit(`${ctx.getClass().name}.${ctx.getHandler().name}:${req.ip}`, own);
     return true;
   }

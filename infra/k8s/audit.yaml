@@ -1,0 +1,352 @@
+# DÉMONSTRATION EN LIGNE (D14) : données fictives uniquement. La production est à Dakar (docker-compose.prod.yml).
+# Tout est dans le namespace « audit » : base, Redis, MinIO et ClamAV compris. Rien d'autre n'est touché sur le serveur.
+#   1. bash infra/k8s/creer-secrets.sh      2. kubectl apply -f infra/k8s/audit.yaml
+# Adresse à confirmer : audit.sharay.tech (à remplacer partout si elle change). Aucun secret dans ce fichier.
+# Ne JAMAIS lancer « kubectl delete -f audit.yaml » : les volumes seraient supprimés.
+apiVersion: v1
+kind: Namespace
+metadata: { name: audit }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: audit-db, namespace: audit }
+spec:
+  accessModes: ['ReadWriteOnce']
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: audit-minio, namespace: audit }
+spec:
+  accessModes: ['ReadWriteOnce']
+  storageClassName: local-path
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: audit-redis, namespace: audit }
+spec:
+  accessModes: ['ReadWriteOnce']
+  storageClassName: local-path
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: audit-clamav, namespace: audit }
+spec:
+  accessModes: ['ReadWriteOnce']
+  storageClassName: local-path
+  resources: { requests: { storage: 2Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-db, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-db } }
+  template:
+    metadata: { labels: { app: audit-db } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: db
+          image: postgres:16-alpine
+          env:
+            - { name: PGDATA, value: /var/lib/postgresql/data/pg }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: DB_ADMIN_PASSWORD } }
+            - name: DB_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: DB_APP_PASSWORD } }
+            - name: DB_MIGRATOR_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: DB_MIGRATOR_PASSWORD } }
+          ports: [{ containerPort: 5432 }]
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, audit] }
+            periodSeconds: 5
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumeMounts:
+            - { name: donnees, mountPath: /var/lib/postgresql/data }
+            - { name: scripts, mountPath: /docker-entrypoint-initdb.d/base.sh, subPath: base.sh }
+      volumes:
+        - { name: donnees, persistentVolumeClaim: { claimName: audit-db } }
+        - { name: scripts, configMap: { name: audit-scripts } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-db, namespace: audit }
+spec:
+  selector: { app: audit-db }
+  ports: [{ port: 5432, targetPort: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-redis, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-redis } }
+  template:
+    metadata: { labels: { app: audit-redis } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 999, runAsGroup: 999, fsGroup: 999, runAsNonRoot: true }
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command:
+            [
+              sh,
+              -c,
+              'exec redis-server --requirepass "$REDIS_PASSWORD" --appendonly yes --maxmemory-policy noeviction',
+            ]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: REDIS_PASSWORD } }
+          ports: [{ containerPort: 6379 }]
+          resources: { requests: { cpu: 20m, memory: 32Mi }, limits: { memory: 256Mi } }
+          volumeMounts: [{ name: donnees, mountPath: /data }]
+      volumes: [{ name: donnees, persistentVolumeClaim: { claimName: audit-redis } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-redis, namespace: audit }
+spec:
+  selector: { app: audit-redis }
+  ports: [{ port: 6379, targetPort: 6379 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-minio, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-minio } }
+  template:
+    metadata: { labels: { app: audit-minio } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: minio
+          image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+          args: [server, /data]
+          env:
+            - { name: MINIO_ROOT_USER, value: administrateur }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: MINIO_ROOT_PASSWORD } }
+            - name: MINIO_KMS_SECRET_KEY
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: MINIO_KMS_SECRET_KEY } }
+          ports: [{ containerPort: 9000 }]
+          readinessProbe: { httpGet: { path: /minio/health/ready, port: 9000 }, periodSeconds: 10 }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+          volumeMounts: [{ name: donnees, mountPath: /data }]
+      volumes: [{ name: donnees, persistentVolumeClaim: { claimName: audit-minio } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: minio, namespace: audit }
+spec:
+  selector: { app: audit-minio }
+  ports: [{ port: 9000, targetPort: 9000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-clamav, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-clamav } }
+  template:
+    metadata: { labels: { app: audit-clamav } }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: clamav
+          image: clamav/clamav:1.4
+          ports: [{ containerPort: 3310 }]
+          readinessProbe: { tcpSocket: { port: 3310 }, initialDelaySeconds: 60, periodSeconds: 20 }
+          resources: { requests: { cpu: 50m, memory: 1200Mi }, limits: { memory: 3Gi } }
+          volumeMounts: [{ name: signatures, mountPath: /var/lib/clamav }]
+      volumes: [{ name: signatures, persistentVolumeClaim: { claimName: audit-clamav } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-clamav, namespace: audit }
+spec:
+  selector: { app: audit-clamav }
+  ports: [{ port: 3310, targetPort: 3310 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-api, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-api } }
+  template:
+    metadata: { labels: { app: audit-api } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true }
+      initContainers:
+        - name: migrate
+          image: sharaytech/audit-api:latest
+          command: [sh, -c, 'node scripts/migrate.mjs && node dist/cli/main.js referentiel']
+          env:
+            - { name: NODE_ENV, value: development }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: DATABASE_URL } }
+            - name: DATABASE_MIGRATOR_URL
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: DATABASE_MIGRATOR_URL } }
+            - name: APP_ENCRYPTION_KEY
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: APP_ENCRYPTION_KEY } }
+        - name: stockage
+          image: minio/mc:RELEASE.2025-08-13T08-35-41Z
+          command: [sh, /scripts/minio.sh]
+          env:
+            - { name: HOME, value: /tmp }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: MINIO_ROOT_PASSWORD } }
+            - name: S3_SECRET_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: S3_SECRET_ACCESS_KEY } }
+          volumeMounts: [{ name: scripts, mountPath: /scripts }]
+      containers:
+        - name: api
+          image: sharaytech/audit-api:latest
+          ports: [{ containerPort: 4000 }]
+          securityContext: { allowPrivilegeEscalation: false }
+          env:
+            - { name: WEB_URL, value: 'https://audit.sharay.tech' }
+            - { name: TOTP_ISSUER, value: 'Plateforme Audit (démo)' }
+            - { name: S3_ENDPOINT, value: 'http://minio:9000' }
+            - { name: S3_PUBLIC_ENDPOINT, value: 'https://audit.sharay.tech' }
+            - { name: S3_ACCESS_KEY_ID, value: audit-api }
+            - { name: CLAMAV_HOST, value: audit-clamav }
+            - { name: SMTP_PORT, value: '587' }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: DATABASE_URL } }
+            - name: APP_ENCRYPTION_KEY
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: APP_ENCRYPTION_KEY } }
+            - name: REDIS_URL
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: REDIS_URL } }
+            - name: S3_SECRET_ACCESS_KEY
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: S3_SECRET_ACCESS_KEY } }
+            - name: SMTP_HOST
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: SMTP_HOST } }
+            - name: SMTP_USER
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: SMTP_USER } }
+            - name: SMTP_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: SMTP_PASSWORD } }
+            - name: EMAIL_FROM
+              valueFrom: { secretKeyRef: { name: audit-secrets, key: EMAIL_FROM } }
+          readinessProbe:
+            {
+              httpGet: { path: /api/v1/health, port: 4000 },
+              initialDelaySeconds: 10,
+              periodSeconds: 10,
+              timeoutSeconds: 5,
+            }
+          livenessProbe: { tcpSocket: { port: 4000 }, initialDelaySeconds: 60, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { memory: 1536Mi } }
+      volumes: [{ name: scripts, configMap: { name: audit-scripts } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-api, namespace: audit }
+spec:
+  selector: { app: audit-api }
+  ports: [{ port: 4000, targetPort: 4000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-web, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-web } }
+  template:
+    metadata: { labels: { app: audit-web } }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true }
+      containers:
+        - name: web
+          image: sharaytech/audit-web:latest
+          ports: [{ containerPort: 3000 }]
+          securityContext: { allowPrivilegeEscalation: false }
+          readinessProbe:
+            { httpGet: { path: /connexion, port: 3000 }, periodSeconds: 10, timeoutSeconds: 5 }
+          resources: { requests: { cpu: 50m, memory: 128Mi }, limits: { memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-web, namespace: audit }
+spec:
+  selector: { app: audit-web }
+  ports: [{ port: 3000, targetPort: 3000 }]
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: https, namespace: audit }
+spec: { redirectScheme: { scheme: https, permanent: true } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: audit-http
+  namespace: audit
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: audit-https@kubernetescrd
+spec:
+  rules:
+    - host: audit.sharay.tech
+      http:
+        {
+          paths:
+            [
+              {
+                path: /,
+                pathType: Prefix,
+                backend: { service: { name: audit-web, port: { number: 3000 } } },
+              },
+            ],
+        }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: audit
+  namespace: audit
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: 'true'
+spec:
+  tls: [{ hosts: [audit.sharay.tech], secretName: audit-tls }]
+  rules:
+    - host: audit.sharay.tech
+      http:
+        paths:
+          - {
+              path: /api,
+              pathType: Prefix,
+              backend: { service: { name: audit-api, port: { number: 4000 } } },
+            }
+          - {
+              path: /audit-documents,
+              pathType: Prefix,
+              backend: { service: { name: minio, port: { number: 9000 } } },
+            }
+          - {
+              path: /,
+              pathType: Prefix,
+              backend: { service: { name: audit-web, port: { number: 3000 } } },
+            }

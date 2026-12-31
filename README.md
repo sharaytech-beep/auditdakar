@@ -3,12 +3,14 @@
 Application multi-cabinets pour l'audit légal et contractuel selon le **SYSCOHADA révisé**, hébergée à **Dakar** (loi 2008-12, secret professionnel ONECCA).
 
 ## Démarrer
+
 1. Ouvrir le dossier dans VS Code, lancer Claude Code à la racine.
 2. Copier `.env.example` en `.env`, remplir.
 3. `docker compose up -d` (PostgreSQL, Redis, MinIO, Mailpit).
 4. `/module 00` (analyse du prototype, après NDA), puis `/module 01`, etc. `/status` pour faire le point, `/verifier` avant un commit important.
 
 ## Contenu
+
 ```
 CLAUDE.md                      Règles du projet (stack, sécurité, RLS, piste d'audit)
 PROJECT_STATUS.md              20 modules, planning par semaine, ordre pour une démo rapide

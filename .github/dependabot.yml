@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      mineures: { update-types: [minor, patch] }
+    ignore:
+      # Tailwind 4.3.4 et suivants cassent la compilation de Next.js 15 (D20).
+      - dependency-name: 'tailwindcss'
+      - dependency-name: '@tailwindcss/*'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

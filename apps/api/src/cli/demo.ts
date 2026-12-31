@@ -1,7 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import type { GlobalRole } from '@audit/shared';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { hashPassword } from '../auth/passwords';
 import { BalancesService } from '../balances/balances';
@@ -100,7 +100,9 @@ export async function seedDemo(app: INestApplicationContext): Promise<string> {
       ['N', 'balance_N.csv'],
       ['N1', 'balance_N-1.csv'],
     ] as const) {
-      const buffer = readFileSync(path.resolve(process.cwd(), '../../data', file));
+      const buffer = readFileSync(
+        path.resolve(process.cwd(), existsSync('data') ? 'data' : '../../data', file),
+      );
       const p = await balances.preview(mission.id, { buffer, originalname: file });
       await balances.start(mission.id, period, p.fileKey, file, p.mapping!);
       await app.get(Jobs).idle();

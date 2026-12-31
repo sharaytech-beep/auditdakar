@@ -16,6 +16,7 @@ tests
 infra
 data/*
 !data/referentiel
+!data/balance_*.csv
 backups
 playwright-report
 test-results
