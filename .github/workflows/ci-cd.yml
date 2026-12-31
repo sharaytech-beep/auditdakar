@@ -29,7 +29,7 @@ jobs:
         options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -48,7 +48,7 @@ jobs:
     services: *postgres
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -69,7 +69,7 @@ jobs:
         run: docker run --rm -v "$PWD:/src" semgrep/semgrep semgrep scan --metrics=off --error --severity ERROR --config p/typescript --config p/nodejs --config p/react --config p/owasp-top-ten
       - name: Scripts du serveur (ShellCheck)
         run: shellcheck --severity=warning --external-sources --exclude=SC1090,SC1091 infra/production/*.sh infra/k8s/*.sh
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - name: Failles connues des dépendances
         run: pnpm audit --audit-level high
 
