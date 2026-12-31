@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+/* Charte de M. Gerald Becker (D15) : bleu canard, gris, blanc ; jaune moutarde en simple accent ; Poppins. */
+@theme {
+  --font-sans: 'Poppins', system-ui, sans-serif;
+  --color-canard: #0f5e6b;
+  --color-canard-fonce: #0a434d;
+  --color-canard-clair: #e6f0f2;
+  --color-moutarde: #d4a017;
+  --color-encre: #26343a;
+  --color-gris: #5f7077;
+  --color-trait: #dde4e6;
+  --color-fond: #f4f6f7;
+  --color-alerte: #b3261e;
+}
+@layer base {
+  body {
+    background: var(--color-fond);
+    color: var(--color-encre);
+    font-size: 13px;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-canard);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+@layer components {
+  .champ {
+    @apply w-full rounded-md border border-trait bg-white px-2.5 py-1.5 outline-none focus:border-canard disabled:bg-fond disabled:text-gris;
+  }
+  .tableau {
+    @apply w-full border-collapse;
+  }
+  .tableau th {
+    @apply border-b border-trait bg-fond px-3 py-2 text-left text-xs font-medium text-gris;
+  }
+  .tableau td {
+    @apply border-b border-trait px-3 py-2 align-top;
+  }
+  .tableau tbody tr:hover {
+    @apply bg-canard-clair/40;
+  }
+  .tableau .n {
+    @apply text-right tabular-nums whitespace-nowrap;
+  }
+}

@@ -28,7 +28,14 @@ export class PermanentService {
       );
       const documents = await tx.document.findMany({
         where: { permanentItemId: { in: items.map((i) => i.id) }, deletedAt: null },
-        select: { id: true, name: true, status: true, permanentItemId: true },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          permanentItemId: true,
+          version: true,
+          size: true,
+        },
       });
       const view = items.map((i) => ({
         ...i,
