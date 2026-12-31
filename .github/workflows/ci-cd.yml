@@ -91,6 +91,7 @@ jobs:
           docker build -t audit-web:ci -f apps/web/Dockerfile .
       - name: Installation
         run: |
+          set -o pipefail
           mkdir -p .local /tmp/audit/tls /tmp/audit/journaux
           bash infra/production/creer-secrets.sh
           sed -i -E 's|^DOMAIN=.*|DOMAIN=localhost|; s|^IMAGE_API=.*|IMAGE_API=audit-api|; s|^IMAGE_WEB=.*|IMAGE_WEB=audit-web|; s|^VERSION=.*|VERSION=ci|; s|^TLS_DIR=.*|TLS_DIR=/tmp/audit/tls|; s|^LOG_DIR=.*|LOG_DIR=/tmp/audit/journaux|; s|^SMTP_HOST=.*|SMTP_HOST=localhost|' "$ENV_FICHIER"

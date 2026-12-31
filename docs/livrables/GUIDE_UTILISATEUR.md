@@ -7,6 +7,8 @@
 - **Pièces** : PDF, images, Excel, Word ou CSV, 25 Mo au plus. Une pièce est disponible après l'analyse antivirus.
 - Les cercles à côté d'une feuille montrent ses visas. Un cadenas : la feuille est verrouillée.
 
+![Dossier annuel d'une mission](captures/mission-dossier.png)
+
 ## Auditeur
 
 1. **Missions** → votre mission → un cycle à gauche.
@@ -15,6 +17,8 @@
 4. Répondez aux notes de revue.
 5. **Viser**. Votre visa fige la feuille : seul l'associé peut la rouvrir. Il est refusé tant qu'une diligence est « À faire ».
 
+![Feuille de travail visée](captures/feuille-visee.png)
+
 ## Chef de mission
 
 - **Clients et mandats** : créer le client, puis son mandat. **Missions → Nouvelle mission** : exercice, calendrier, seuils, circuit de visas.
@@ -22,6 +26,8 @@
 - **Balances** : importer N puis N-1. Une balance déséquilibrée est refusée. Rattachez les comptes sans cycle.
 - **Feuilles maîtresses** : commenter les écarts signalés en jaune, exporter en Excel ou PDF.
 - Relire, créer des notes de revue, les clôturer, viser à votre tour.
+
+![Feuilles maîtresses](captures/mission-maitresses.png)
 
 ## Réviseur indépendant (EQCR)
 
@@ -35,6 +41,10 @@ Vous lisez les missions où vous êtes désigné, créez des notes de revue et v
 - **Clôture et report** : clôturer (définitif, lecture seule), télécharger l'archive, créer l'exercice suivant.
 - **Piste d'audit** : qui a fait quoi ; « Vérifier l'intégrité » prouve qu'aucune ligne n'a été modifiée.
 
+![Tableau de bord du cabinet](captures/tableau.png)
+
 ## Administrateur du cabinet
 
 **Cabinet et utilisateurs** : inviter, changer un rôle, désactiver (accès coupé aussitôt), réinitialiser une double authentification, régler la durée de conservation. Vous ne voyez pas les dossiers de mission.
+
+![Utilisateurs du cabinet](captures/utilisateurs.png)

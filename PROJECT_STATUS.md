@@ -17,14 +17,14 @@ Dernière mise à jour : 2026-12-31. « ✅ » = fait et testé **selon le CCTP 
 | 08  | Dossier annuel et feuilles de travail         | S3-S4           | ✅     |                                                                                                       |
 | 09  | Import de balances                            | S4              | ✅     | 5 000 lignes en 1,2 s                                                                                 |
 | 10  | Feuilles maîtresses N / N-1                   | S4              | ✅     |                                                                                                       |
-| 11  | GED chiffrée                                  | S5              | ✅     |                                                                                                       |
+| 11  | GED chiffrée                                  | S5              | 🟡     | Testé en stockage local ; reste : MinIO et ClamAV réels                                               |
 | 12  | Notes de revue et visas                       | S5              | ✅     |                                                                                                       |
 | 13  | Piste d'audit inaltérable (ISA 230)           | S5-S6           | ✅     |                                                                                                       |
 | 14  | Report N → N+1                                | S6              | ✅     |                                                                                                       |
 | 15  | États de synthèse et tableaux de bord         | S6              | ✅     |                                                                                                       |
 | 16  | Clôture, export ZIP, archivage                | S6-S7           | ✅     |                                                                                                       |
 | 17  | Sécurité applicative et tests                 | S7              | 🟡     | Reste : ZAP et 50 utilisateurs, sur la préproduction                                                  |
-| 18  | Déploiement souverain à Dakar                 | S7-S8           | 🟡     | Fichiers prêts ; reste : installer sur le serveur de Dakar                                            |
+| 18  | Déploiement souverain à Dakar                 | S7-S8           | 🟡     | Fichiers écrits, installation bloquée par MinIO (voir Bugs connus)                                    |
 | 19  | Documentation, dossier CDP, transfert         | S8              | 🟡     | Rédigé ; reste : captures du guide, relecture CDP, session de transfert                               |
 
 Légende : ⬜ à faire · 🟡 en cours · ✅ terminé · ⛔ bloqué
@@ -39,7 +39,7 @@ Points de contrôle à ne pas sauter (ils protègent tout le reste) : tests d'is
 
 ## Bugs connus
 
-—
+- **La production ne s'installe pas encore** : MinIO a archivé son projet et retiré ses images Docker. `docker-compose.prod.yml`, `docker-compose.yml` et `infra/k8s/audit.yaml` les demandent toujours. Tant que ce n'est pas réglé, l'installation, l'antivirus, le stockage S3, la sauvegarde et la restauration n'ont **jamais été exécutés avec les vrais services**.
 
 ## Prochaines tâches
 

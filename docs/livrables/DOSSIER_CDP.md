@@ -42,7 +42,7 @@ Aucune donnée sensible n'est demandée par l'application ; les pièces peuvent 
 - **Pièces** : antivirus, aucun accès public, liens de 15 minutes journalisés.
 - **Traçabilité** : journal en ajout seul, chaîné par empreintes, vérifiable.
 - **Serveur** : pare-feu, accès SSH par clé, blocage des attaques, mises à jour automatiques, surveillance.
-- **Continuité** : sauvegarde quotidienne chiffrée et distante, restauration testée.
+- **Continuité** : sauvegarde quotidienne chiffrée et distante, restauration prévue par script, à essayer avant la déclaration.
 
 Détail : `docs/architecture/ARCHITECTURE.md` et `docs/securite/ASVS.md`.
 
