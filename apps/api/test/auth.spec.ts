@@ -97,6 +97,10 @@ describe('connexion', () => {
       .post('/auth/login', { email: c.junior.email, password: PASSWORD })
       .expect(200);
     const half = { cookie: cookieOf(r) };
+    // Envoi en panne : message clair, et un nouveau code peut être demandé aussitôt.
+    jest.spyOn(mail, 'send').mockRejectedValueOnce(new Error('SMTP en panne'));
+    const down = await client(app, half).post('/auth/2fa/email').expect(503);
+    expect(down.body.code).toBe('EMAIL_INDISPONIBLE');
     await client(app, half).post('/auth/2fa/email').expect(204);
     const code = lastCode();
     const full = await client(app, half)

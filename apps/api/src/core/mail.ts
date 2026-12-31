@@ -16,6 +16,9 @@ export class Mailer {
           host: c.SMTP_HOST,
           port: c.SMTP_PORT,
           secure: c.SMTP_PORT === 465,
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 20_000,
           requireTLS: c.NODE_ENV === 'production' && c.SMTP_PORT !== 465,
           auth: c.SMTP_USER ? { user: c.SMTP_USER, pass: c.SMTP_PASSWORD } : undefined,
         })

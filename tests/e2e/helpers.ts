@@ -32,9 +32,9 @@ export async function firstLogin(page: Page, email: string, password: string) {
   await page.getByLabel('Mot de passe').fill(password);
   await page.getByRole('button', { name: 'Continuer' }).click();
   const show = page.getByRole('button', { name: 'Afficher le QR code' });
-  const choose = page.getByRole('button', { name: /Application Authenticator/ });
+  const choose = page.getByRole('button', { name: /application Authenticator/ });
   await expect(show.or(choose)).toBeVisible();
-  const emailOffered = await page.getByRole('button', { name: 'Code par e-mail' }).isVisible();
+  const emailOffered = await page.getByLabel('Code à 6 chiffres reçu par e-mail').isVisible();
   if (await choose.isVisible()) await choose.click();
   await show.click();
   const secret = (await page.locator('code').textContent())!;

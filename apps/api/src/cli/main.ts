@@ -1,12 +1,14 @@
-// Commandes du serveur : node dist/cli/main.js <referentiel | super-admin | reinitialiser-2fa | demo> [arguments]
+// Commandes du serveur : node dist/cli/main.js <referentiel | super-admin | reinitialiser-2fa | changer-email | tester-email | demo> [arguments]
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { z } from 'zod';
 import { AppModule } from '../app.module';
 import { hashPassword } from '../auth/passwords';
 import { config } from '../core/config';
 import { requestContext } from '../core/context';
 import { randomToken } from '../core/crypto';
 import { auditEvent, Db } from '../core/db';
+import { Mailer } from '../core/mail';
 import { seedDemo } from './demo';
 import { loadReference } from './reference';
 
@@ -32,7 +34,7 @@ async function main() {
       if (command === 'demo') return say(await seedDemo(app));
       if (!email?.includes('@'))
         throw new Error(
-          'Usage : main.js super-admin <e-mail> [Nom complet] | reinitialiser-2fa <e-mail> | referentiel | demo',
+          'Usage : main.js super-admin <e-mail> [Nom complet] | reinitialiser-2fa <e-mail> | changer-email <ancien> <nouveau> | tester-email <e-mail> | referentiel | demo',
         );
       if (command === 'super-admin') {
         const password = temporaryPassword();
@@ -76,6 +78,33 @@ async function main() {
           );
         });
         return say('Double authentification réinitialisée ; toutes les sessions sont fermées.');
+      }
+      if (command === 'tester-email') {
+        await app
+          .get(Mailer)
+          .send(email, "Essai d'envoi", "Les e-mails de la plateforme d'audit fonctionnent.");
+        return say(`E-mail d'essai envoyé à ${email}.`);
+      }
+      if (command === 'changer-email') {
+        const next = rest[0]?.trim().toLowerCase() ?? '';
+        if (!z.email().safeParse(next).success) throw new Error(`Adresse invalide : ${next}`);
+        await db.auth(async (tx) => {
+          const u = await tx.user.findUnique({ where: { email } });
+          if (!u) throw new Error(`Aucun compte avec l'adresse ${email}.`);
+          if (await tx.user.findUnique({ where: { email: next } }))
+            throw new Error(`Un autre compte utilise déjà ${next}.`);
+          await tx.user.update({ where: { id: u.id }, data: { email: next } });
+          // Un code envoyé à l'ancienne adresse et les sessions ouvertes ne valent plus rien.
+          await tx.loginCode.deleteMany({ where: { userId: u.id } });
+          await tx.session.deleteMany({ where: { userId: u.id } });
+          await auditEvent(
+            tx,
+            'compte.email',
+            { type: 'users', id: u.id },
+            { par: 'ligne de commande' },
+          );
+        });
+        return say(`Adresse changée : ${email} devient ${next}.`);
       }
       throw new Error(`Commande inconnue : ${command}`);
     });

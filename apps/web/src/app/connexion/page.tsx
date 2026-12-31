@@ -35,13 +35,11 @@ async function enter() {
 export default function LoginPage() {
   const [step, setStep] = useState<Step>({ name: 'login' });
   const [method, setMethod] = useState<Method>('totp');
-  const [sent, setSent] = useState(false);
   const [app, setApp] = useState(false);
   const { busy, run } = useAction();
   const sendCode = () =>
     run(async () => {
       await post('/auth/2fa/email');
-      setSent(true);
     }, 'Code envoyé par e-mail');
   const verify = async (code: string, m: Method) => {
     const r = await post<{ backupCodes?: string[] }>('/auth/2fa/verify', { method: m, code });
@@ -49,13 +47,21 @@ export default function LoginPage() {
     else await enter();
   };
   const emailForm = (
-    <Form
-      fields={[
-        { name: 'code', label: 'Code à 6 chiffres reçu par e-mail', required: true, max: 6 },
-      ]}
-      submit="Valider"
-      onSubmit={(v) => verify(String(v.code), 'email')}
-    />
+    <>
+      <Form
+        fields={[
+          { name: 'code', label: 'Code à 6 chiffres reçu par e-mail', required: true, max: 6 },
+        ]}
+        submit="Valider"
+        onSubmit={(v) => verify(String(v.code), 'email')}
+      />
+      <p className="mt-3 text-gris">
+        Rien reçu ? Regardez dans les courriers indésirables, ou{' '}
+        <Button kind="lien" disabled={busy} onClick={() => void sendCode()}>
+          renvoyer le code
+        </Button>
+      </p>
+    </>
   );
 
   if (step.name === 'login')
@@ -72,9 +78,15 @@ export default function LoginPage() {
               '/auth/login',
               v,
             );
-            setSent(false);
-            setMethod(r.methods[0] ?? 'totp');
+            // Code par e-mail pour tous, sauf le super admin et ceux qui ont choisi Authenticator.
+            const first =
+              r.step === 'ENROLL' && r.methods.includes('email')
+                ? 'email'
+                : (r.methods[0] ?? 'totp');
+            setApp(false);
+            setMethod(first);
             setStep({ name: r.step === 'ENROLL' ? 'enroll' : 'factor', methods: r.methods });
+            if (first === 'email') void sendCode();
           }}
         />
       </AuthFrame>
@@ -90,30 +102,21 @@ export default function LoginPage() {
       <AuthFrame title="Protégez votre compte">
         {app || !step.methods.includes('email') ? (
           <TotpSetup onDone={(codes) => setStep({ name: 'codes', codes })} />
-        ) : sent ? (
-          emailForm
         ) : (
-          <div className="space-y-3">
-            <p className="text-gris">
-              La double authentification est obligatoire. Choisissez votre méthode :
-            </p>
-            <Button className="w-full" onClick={() => setApp(true)}>
-              Application Authenticator (conseillé)
-            </Button>
-            <Button className="w-full" kind="trait" disabled={busy} onClick={() => void sendCode()}>
-              Code par e-mail
-            </Button>
-          </div>
+          <>
+            {emailForm}
+            <div className="mt-5 border-t border-trait pt-4">
+              <Button kind="lien" onClick={() => setApp(true)}>
+                Utiliser plutôt l&apos;application Authenticator
+              </Button>
+            </div>
+          </>
         )}
       </AuthFrame>
     );
   return (
     <AuthFrame title="Double authentification">
-      {method === 'email' && !sent ? (
-        <Button className="w-full" disabled={busy} onClick={() => void sendCode()}>
-          Recevoir un code par e-mail
-        </Button>
-      ) : method === 'email' ? (
+      {method === 'email' ? (
         emailForm
       ) : (
         <Form
@@ -137,7 +140,14 @@ export default function LoginPage() {
         {step.methods
           .filter((m) => m !== method)
           .map((m) => (
-            <Button key={m} kind="lien" onClick={() => setMethod(m)}>
+            <Button
+              key={m}
+              kind="lien"
+              onClick={() => {
+                setMethod(m);
+                if (m === 'email') void sendCode();
+              }}
+            >
               {LABELS[m]}
             </Button>
           ))}

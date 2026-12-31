@@ -55,6 +55,7 @@ const EVENTS: Record<string, string> = {
   'session.verrouillage': 'Compte verrouillé',
   'deux_fa.activation': 'Double authentification activée',
   'deux_fa.reinitialisation': 'Double authentification réinitialisée',
+  'compte.email': 'Adresse e-mail changée',
   'compte.mot_de_passe': 'Mot de passe changé',
   'compte.super_admin': 'Super administrateur créé',
   'invitation.envoi': 'Invitation envoyée',

@@ -2,7 +2,7 @@
 
 ## Pour tous
 
-- **Première connexion** : ouvrez le lien d'invitation (valable 72 h), choisissez un mot de passe d'au moins 12 caractères, puis votre double authentification. L'application Authenticator est conseillée. Gardez vos codes de secours en lieu sûr.
+- **Première connexion** : ouvrez le lien d'invitation (valable 72 h), choisissez un mot de passe d'au moins 12 caractères, puis saisissez le code à 6 chiffres reçu par e-mail (il est demandé à chaque connexion). Vous pouvez préférer l'application Authenticator. Gardez vos codes de secours en lieu sûr.
 - **Votre saisie s'enregistre seule** : attendez la mention « Enregistré ». Si un collègue a modifié la même feuille, rechargez-la.
 - **Pièces** : PDF, images, Excel, Word ou CSV, 25 Mo au plus. Une pièce est disponible après l'analyse antivirus.
 - Les cercles à côté d'une feuille montrent ses visas. Un cadenas : la feuille est verrouillée.

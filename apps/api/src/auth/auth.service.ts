@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { User } from '@prisma/client';
 import { randomBytes, randomInt } from 'node:crypto';
 import QRCode from 'qrcode';
@@ -89,11 +94,20 @@ export class AuthService {
         update: data,
       });
     });
-    await this.mail.send(
-      user.email,
-      'Votre code de connexion',
-      `Votre code de connexion est : ${code}\n\nIl est valable 10 minutes. Ne le communiquez à personne.`,
-    );
+    try {
+      await this.mail.send(
+        user.email,
+        'Votre code de connexion',
+        `Votre code de connexion est : ${code}\n\nIl est valable 10 minutes. Ne le communiquez à personne.`,
+      );
+    } catch (e) {
+      new Logger('E-mail').error(`Code de connexion non envoyé : ${(e as Error).message}`);
+      await this.db.auth((tx) => tx.loginCode.deleteMany({ where: { userId: user.id } }));
+      throw new ServiceUnavailableException({
+        code: 'EMAIL_INDISPONIBLE',
+        message: "Le code n'a pas pu être envoyé par e-mail. Réessayez dans un instant.",
+      });
+    }
   }
 
   async verifySecondFactor(method: Method, code: string, step: string) {
