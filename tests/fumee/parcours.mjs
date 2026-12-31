@@ -4,6 +4,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { crc32 } from 'node:zlib';
 
 const [base, password, mode] = process.argv.slice(2);
 const STATE = path.resolve(import.meta.dirname, '../../.local/fumee.json');
@@ -68,6 +69,34 @@ const file = async (id) => {
   const r = await fetch(new URL(url, base));
   return { url, status: r.status, data: Buffer.from(await r.arrayBuffer()) };
 };
+/** Archive ZIP sans compression. */
+function zip(files) {
+  const local = [];
+  const central = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const data = Buffer.from(text);
+    const common = Buffer.alloc(26);
+    common.writeUInt16LE(20, 0);
+    common.writeUInt32LE(crc32(data), 10);
+    common.writeUInt32LE(data.length, 14);
+    common.writeUInt32LE(data.length, 18);
+    common.writeUInt16LE(name.length, 22);
+    const tail = Buffer.alloc(14);
+    tail.writeUInt32LE(offset, 10);
+    const entry = Buffer.concat([Buffer.from('PK\x03\x04'), common, Buffer.from(name), data]);
+    local.push(entry);
+    central.push(Buffer.from('PK\x01\x02\x14\x00'), common, tail, Buffer.from(name));
+    offset += entry.length;
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(18);
+  end.writeUInt16LE(local.length, 4);
+  end.writeUInt16LE(local.length, 6);
+  end.writeUInt32LE(directory.length, 8);
+  end.writeUInt32LE(offset, 12);
+  return Buffer.concat([...local, directory, Buffer.from('PK\x05\x06'), end]);
+}
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
 if (mode === 'relecture') {
@@ -107,10 +136,10 @@ ok(
   `balance de 5 000 lignes importée en ${seconds.toFixed(1)} s`,
 );
 
-const upload = async (name, content) => {
+const upload = async (name, content, mimeType = 'application/pdf') => {
   const d = await s.call('POST', `/missions/${mission.id}/documents`, {
     name,
-    mimeType: 'application/pdf',
+    mimeType,
     size: content.length,
     worksheetId: sheet.id,
   });
@@ -151,8 +180,14 @@ if (got.url.includes('X-Amz-')) {
     'EICAR-STANDARD-ANTIVIRUS-TEST-FILE',
     '!$H+H*',
   ].join('');
-  // « %PDF- » juste après : le contrôle de type l'accepte, seul l'antivirus peut donc le refuser.
-  const infected = await upload('virus.pdf', Buffer.from(`${eicar}\n%PDF-1.4\n`));
+  // Reconnu seulement s'il est seul dans son fichier : il est donc glissé dans un classeur Excel.
+  // Le contrôle de type accepte ce classeur, seul l'antivirus peut donc le refuser.
+  const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const sain = zip({ '[Content_Types].xml': '<Types/>', 'xl/note.txt': 'rien' });
+  const clean = await upload('sain.xlsx', sain, xlsx);
+  ok(clean.status === 'DISPONIBLE', 'classeur sain accepté');
+  const piege = zip({ '[Content_Types].xml': '<Types/>', 'xl/note.txt': eicar });
+  const infected = await upload('virus.xlsx', piege, xlsx);
   ok(infected.status === 'REJETEE', "fichier d'essai antivirus refusé par ClamAV");
 }
 ok(
@@ -163,10 +198,10 @@ ok(
 const { jobId: zipJob } = await s.call('POST', `/missions/${mission.id}/export`);
 await s.job(zipJob);
 const { url } = await s.call('POST', `/jobs/${zipJob}/link`);
-const zip = Buffer.from(await (await fetch(new URL(url, base))).arrayBuffer());
+const archive = Buffer.from(await (await fetch(new URL(url, base))).arrayBuffer());
 ok(
-  zip.subarray(0, 2).toString() === 'PK',
-  `archive du dossier produite (${Math.round(zip.length / 1024)} Ko)`,
+  archive.subarray(0, 2).toString() === 'PK',
+  `archive du dossier produite (${Math.round(archive.length / 1024)} Ko)`,
 );
 ok((await s.call('GET', '/audit/verify')).ok, "piste d'audit intacte");
 writeFileSync(STATE, JSON.stringify({ secret, documentId: piece.id, sha: sha(pdf) }));
