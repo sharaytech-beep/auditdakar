@@ -24,7 +24,7 @@ Dernière mise à jour : 2026-12-31. « ✅ » = fait et testé **selon le CCTP 
 | 15  | États de synthèse et tableaux de bord         | S6              | ✅     |                                                                                                       |
 | 16  | Clôture, export ZIP, archivage                | S6-S7           | ✅     |                                                                                                       |
 | 17  | Sécurité applicative et tests                 | S7              | 🟡     | Reste : ZAP et 50 utilisateurs, sur la préproduction                                                  |
-| 18  | Déploiement souverain à Dakar                 | S7-S8           | 🟡     | Fichiers écrits, installation bloquée par MinIO (voir Bugs connus)                                    |
+| 18  | Déploiement souverain à Dakar                 | S7-S8           | 🟡     | Fichiers écrits, Installation et restauration vérifiées en CI ; reste le serveur                      |
 | 19  | Documentation, dossier CDP, transfert         | S8              | 🟡     | Rédigé ; reste : captures du guide, relecture CDP, session de transfert                               |
 
 Légende : ⬜ à faire · 🟡 en cours · ✅ terminé · ⛔ bloqué
@@ -39,7 +39,7 @@ Points de contrôle à ne pas sauter (ils protègent tout le reste) : tests d'is
 
 ## Bugs connus
 
-- **La production ne s'installe pas encore** : MinIO a archivé son projet et retiré ses images Docker. `docker-compose.prod.yml`, `docker-compose.yml` et `infra/k8s/audit.yaml` les demandent toujours. Tant que ce n'est pas réglé, l'installation, l'antivirus, le stockage S3, la sauvegarde et la restauration n'ont **jamais été exécutés avec les vrais services**.
+- Aucun bug bloquant connu. L'installation de production complète (Silo, ClamAV, Redis, Nginx), le parcours réel et la sauvegarde → perte totale → restauration passent à chaque push (31/12/2026).
 
 ## Prochaines tâches
 

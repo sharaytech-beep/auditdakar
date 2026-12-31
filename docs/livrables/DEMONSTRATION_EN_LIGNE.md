@@ -4,18 +4,15 @@ Même chaîne qu'EDUCORE : push sur `main` → contrôles → images Docker Hub 
 
 ## Première mise en ligne
 
-1. **Domaine** : `audit.sharay.tech` est une hypothèse. L'adapter dans `infra/k8s/audit.yaml`, puis créer l'enregistrement DNS.
-2. **Mémoire** : prévoir environ 2 Go libres (surtout ClamAV) : `free -h`.
-3. **GitHub → Settings → Secrets and variables → Actions**
+1. **DNS** : `audit.sharay.tech` pointe sur le serveur. Prévoir environ 2 Go de mémoire et 4 Go de disque libres.
+2. **GitHub → Settings → Secrets and variables → Actions**
    - Secrets : `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`
-   - Les images sont attendues sous `sharaytech/audit-api` et `sharaytech/audit-web`. Les rendre privées sur Docker Hub impose un `imagePullSecret`.
-4. **Sur le serveur**, avec le dossier `infra/` copié dans `/opt/audit/infra` :
+   - Variable : `DEPLOY_ENABLED` = `true`. Les images sont publiées sous `sharaytech/audit-api` et `sharaytech/audit-web`.
+3. **Sur le serveur**, quand l'étape « images » est verte :
    ```bash
-   bash /opt/audit/infra/k8s/creer-secrets.sh
-   kubectl apply -f /opt/audit/infra/k8s/audit.yaml
+   git clone --depth 1 https://github.com/sharaytech-beep/auditdakar.git /opt/audit
+   bash /opt/audit/infra/k8s/installer.sh
    ```
-5. **GitHub → Variables** : `DEPLOY_ENABLED` = `true`, puis relancer le workflow. Les pods de l'API et du site démarrent quand leurs images existent.
-6. Données fictives et comptes de démonstration (mot de passe affiché une seule fois) :
-   ```bash
-   kubectl -n audit exec deployment/audit-api -c api -- node dist/cli/main.js demo
-   ```
+   Le script crée les secrets, installe, attend que tout réponde, puis affiche **une seule fois** le mot de passe des comptes de démonstration.
+
+L'étape « deploiement » de GitHub échoue tant que cette installation n'a pas eu lieu. Ensuite, chaque push sur `main` met la démonstration à jour. Une modification de `infra/k8s/audit.yaml` demande en plus `git -C /opt/audit pull` puis `kubectl apply -f /opt/audit/infra/k8s/audit.yaml`.

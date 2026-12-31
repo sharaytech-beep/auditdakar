@@ -155,7 +155,7 @@ jobs:
             docker push --all-tags "$HUB/audit-$app"
           done
 
-  demonstration:
+  deploiement:
     needs: [images]
     runs-on: ubuntu-latest
     steps:

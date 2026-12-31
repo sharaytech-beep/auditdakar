@@ -129,6 +129,7 @@ spec:
   template:
     metadata: { labels: { app: audit-minio } }
     spec:
+      enableServiceLinks: false # sinon Kubernetes ajoute des variables MINIO_* étrangères à la configuration
       automountServiceAccountToken: false
       containers:
         - name: minio
