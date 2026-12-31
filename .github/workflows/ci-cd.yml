@@ -96,7 +96,14 @@ jobs:
           bash infra/production/creer-secrets.sh
           sed -i -E 's|^DOMAIN=.*|DOMAIN=localhost|; s|^IMAGE_API=.*|IMAGE_API=audit-api|; s|^IMAGE_WEB=.*|IMAGE_WEB=audit-web|; s|^VERSION=.*|VERSION=ci|; s|^TLS_DIR=.*|TLS_DIR=/tmp/audit/tls|; s|^LOG_DIR=.*|LOG_DIR=/tmp/audit/journaux|; s|^SMTP_HOST=.*|SMTP_HOST=localhost|' "$ENV_FICHIER"
           openssl req -x509 -newkey rsa:2048 -nodes -days 3 -subj /CN=localhost -keyout /tmp/audit/tls/privkey.pem -out /tmp/audit/tls/fullchain.pem 2>/dev/null
-          docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml up -d --wait --wait-timeout 600 nginx 2>&1 | tee /tmp/audit/installation.log
+          installer() { docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml up -d --wait --wait-timeout 600 nginx 2>&1 | tee /tmp/audit/installation.log; }
+          # Il arrive que la machine de GitHub occupe déjà le port 443 : un second essai, pour cette seule raison.
+          installer || {
+            grep -q 'address already in use' /tmp/audit/installation.log
+            sudo ss -ltnp '( sport = :443 or sport = :80 )'
+            sleep 20
+            installer
+          }
       - name: Parcours complet avec les vrais services
         run: |
           set -o pipefail
