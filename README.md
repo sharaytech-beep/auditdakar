@@ -1,27 +1,30 @@
-# Plateforme SaaS d'Audit & Commissariat aux Comptes — kit Claude Code
+# Plateforme d'audit et de commissariat aux comptes (SYSCOHADA révisé)
 
-Application multi-cabinets pour l'audit légal et contractuel selon le **SYSCOHADA révisé**, hébergée à **Dakar** (loi 2008-12, secret professionnel ONECCA).
+Application multi-cabinets : missions, feuilles de travail par cycle, balances et feuilles maîtresses, pièces chiffrées, revue et visas, piste d'audit inaltérable. Production hébergée à Dakar.
 
 ## Démarrer
 
-1. Ouvrir le dossier dans VS Code, lancer Claude Code à la racine.
-2. Copier `.env.example` en `.env`, remplir.
-3. `docker compose up -d` (PostgreSQL, Redis, MinIO, Mailpit).
-4. `/module 00` (analyse du prototype, après NDA), puis `/module 01`, etc. `/status` pour faire le point, `/verifier` avant un commit important.
-
-## Contenu
-
+```bash
+pnpm install
+cp .env.example .env          # renseigner APP_ENCRYPTION_KEY (commande dans le fichier)
+docker compose up -d          # sans Docker : pnpm db:local (PostgreSQL 16+ installé)
+pnpm build && pnpm db:migrate && pnpm db:seed
+cd apps/api && node dist/cli/main.js demo && cd ../..   # cabinet fictif, mot de passe affiché une fois
+pnpm dev                      # site http://localhost:3000 · API http://localhost:4000 · Swagger /api/docs
 ```
-CLAUDE.md                      Règles du projet (stack, sécurité, RLS, piste d'audit)
-PROJECT_STATUS.md              20 modules, planning par semaine, ordre pour une démo rapide
-docs/APPEL_OFFRES_ORIGINAL.md  Appel d'offres et CCTP du client
-docs/PRD.md                    Cahier des charges structuré par module (+ référentiel des cycles A1-A13)
-docs/PLANNING.md               Planning sur 8 semaines
-docs/QUESTIONS_CLIENT.md       13 questions avant de chiffrer et de démarrer
-docs/prototype/                Relevé du prototype du client (à remplir au module 00)
-docs/architecture/             DECISIONS.md (+ ARCHITECTURE.md au module 01)
-docs/prompts/                  20 prompts (00 à 19)
-docs/securite/                 Revue OWASP ASVS (module 17)
-data/                          Balances de test SYSCOHADA N et N-1 (équilibrées)
-.claude/                       Commandes /module, /status, /verifier et autorisations
-```
+
+Avec Docker, mettre le port 5432 dans `.env` au lieu de 5433.
+
+## Tester
+
+| Commande                                                 | Contenu                                         |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| `pnpm lint` · `pnpm typecheck` · `pnpm test`             | Qualité, règles métier, API (base `audit_test`) |
+| `pnpm build && pnpm test:e2e`                            | Parcours navigateur (base `audit_e2e_test`)     |
+| `node tests/fumee/parcours.mjs <adresse> <mot de passe>` | Contrôle d'une installation de démonstration    |
+
+## Documentation
+
+- État : `PROJECT_STATUS.md` · Décisions : `docs/architecture/DECISIONS.md` · Architecture : `docs/architecture/ARCHITECTURE.md`
+- Sécurité : `docs/securite/ASVS.md` · Écarts avec le prototype : `docs/prototype/ECARTS.md`
+- Livrables : `docs/livrables/` (administration, utilisateurs, CDP, transfert, licences, démonstration)

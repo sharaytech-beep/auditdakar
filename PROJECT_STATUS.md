@@ -1,31 +1,31 @@
 # État du projet — Plateforme SaaS d'Audit
 
-Dernière mise à jour : 2026-12-31 (kit initial).
+Dernière mise à jour : 2026-12-31. « ✅ » = fait et testé **selon le CCTP et le PRD** ; la conformité au prototype reste à vérifier (module 00).
 
 ## Modules (20)
 
-| #   | Module                                        | Planning client | Statut | Notes               |
-| --- | --------------------------------------------- | --------------- | ------ | ------------------- |
-| 00  | Analyse du prototype du client                | S1              | ⬜     | Après NDA           |
-| 01  | Initialisation du monorepo (Next.js + NestJS) | S1              | ⬜     |                     |
-| 02  | Base multi-cabinets et isolation RLS          | S1              | ⬜     | Fondation sécurité  |
-| 03  | Authentification et 2FA                       | S1-S2           | ⬜     |                     |
-| 04  | Cabinets, utilisateurs et rôles               | S2              | ⬜     |                     |
-| 05  | Référentiel SYSCOHADA révisé, cycles A1-A13   | S2              | ⬜     | Cycles du prototype |
-| 06  | Clients audités, mandats et missions          | S2-S3           | ⬜     |                     |
-| 07  | Dossier permanent                             | S3              | ⬜     |                     |
-| 08  | Dossier annuel et feuilles de travail         | S3-S4           | ⬜     |                     |
-| 09  | Import de balances                            | S4              | ⬜     |                     |
-| 10  | Feuilles maîtresses N / N-1                   | S4              | ⬜     |                     |
-| 11  | GED chiffrée                                  | S5              | ⬜     |                     |
-| 12  | Notes de revue et visas                       | S5              | ⬜     |                     |
-| 13  | Piste d'audit inaltérable (ISA 230)           | S5-S6           | ⬜     |                     |
-| 14  | Report N → N+1                                | S6              | ⬜     |                     |
-| 15  | États de synthèse et tableaux de bord         | S6              | ⬜     |                     |
-| 16  | Clôture, export ZIP, archivage                | S6-S7           | ⬜     |                     |
-| 17  | Sécurité applicative et tests                 | S7              | ⬜     |                     |
-| 18  | Déploiement souverain à Dakar                 | S7-S8           | ⬜     |                     |
-| 19  | Documentation, dossier CDP, transfert         | S8              | ⬜     |                     |
+| #   | Module                                        | Planning client | Statut | Notes                                                                                                 |
+| --- | --------------------------------------------- | --------------- | ------ | ----------------------------------------------------------------------------------------------------- |
+| 00  | Analyse du prototype du client                | S1              | ⛔     | Bloqué : NDA et accès au prototype                                                                    |
+| 01  | Initialisation du monorepo (Next.js + NestJS) | S1              | ✅     | Sans Bull Board                                                                                       |
+| 02  | Base multi-cabinets et isolation RLS          | S1              | ✅     | Test d'isolation sur toutes les tables                                                                |
+| 03  | Authentification et 2FA                       | S1-S2           | ✅     | Liste de mots compromis à agrandir                                                                    |
+| 04  | Cabinets, utilisateurs et rôles               | S2              | 🟡     | Reste : logo du cabinet                                                                               |
+| 05  | Référentiel SYSCOHADA révisé, cycles A1-A13   | S2              | 🟡     | Reste : contrôle du plan comptable (source officielle), trames du client, écran des trames du cabinet |
+| 06  | Clients audités, mandats et missions          | S2-S3           | ✅     |                                                                                                       |
+| 07  | Dossier permanent                             | S3              | ✅     |                                                                                                       |
+| 08  | Dossier annuel et feuilles de travail         | S3-S4           | ✅     |                                                                                                       |
+| 09  | Import de balances                            | S4              | ✅     | 5 000 lignes en 1,2 s                                                                                 |
+| 10  | Feuilles maîtresses N / N-1                   | S4              | ✅     |                                                                                                       |
+| 11  | GED chiffrée                                  | S5              | ✅     |                                                                                                       |
+| 12  | Notes de revue et visas                       | S5              | ✅     |                                                                                                       |
+| 13  | Piste d'audit inaltérable (ISA 230)           | S5-S6           | ✅     |                                                                                                       |
+| 14  | Report N → N+1                                | S6              | ✅     |                                                                                                       |
+| 15  | États de synthèse et tableaux de bord         | S6              | 🟡     | Reste : logo du cabinet sur les PDF                                                                   |
+| 16  | Clôture, export ZIP, archivage                | S6-S7           | ✅     |                                                                                                       |
+| 17  | Sécurité applicative et tests                 | S7              | 🟡     | Reste : ZAP et 50 utilisateurs, sur la préproduction                                                  |
+| 18  | Déploiement souverain à Dakar                 | S7-S8           | 🟡     | Fichiers prêts ; reste : installer sur le serveur de Dakar                                            |
+| 19  | Documentation, dossier CDP, transfert         | S8              | 🟡     | Rédigé ; reste : captures du guide, relecture CDP, session de transfert                               |
 
 Légende : ⬜ à faire · 🟡 en cours · ✅ terminé · ⛔ bloqué
 
@@ -43,5 +43,8 @@ Points de contrôle à ne pas sauter (ils protègent tout le reste) : tests d'is
 
 ## Prochaines tâches
 
-1. Signer le NDA, obtenir l'accès au prototype, lancer `/module 00`.
-2. Envoyer `docs/QUESTIONS_CLIENT.md`.
+1. Signer le NDA, voir le prototype, corriger les écarts (`docs/prototype/ECARTS.md`).
+2. Relire les décisions D12 à D25 avec le client (`docs/architecture/DECISIONS.md`).
+3. Fournir : plan comptable officiel, trames, serveur de Dakar, domaine, SMTP, stockage des sauvegardes.
+4. Passer le dépôt GitHub en privé, puis y ajouter l'appel d'offres, les questions client et le planning.
+5. Mettre la démonstration en ligne (`docs/livrables/DEMONSTRATION_EN_LIGNE.md`).

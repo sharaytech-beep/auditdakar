@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: 22 }
+        with: { node-version: 22, package-manager-cache: false }
       - name: Images
         run: |
           docker build -t audit-api:ci -f apps/api/Dockerfile .

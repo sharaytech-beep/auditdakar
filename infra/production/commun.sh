@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034
 # Fonctions communes, chargées par les scripts de ce dossier.
 set -Eeuo pipefail
 umask 077
