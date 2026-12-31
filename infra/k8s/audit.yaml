@@ -168,9 +168,11 @@ spec:
       containers:
         - name: clamav
           image: clamav/clamav:1.4
+          # Serveur partagé : sans rechargement concurrent, la mémoire ne double pas à chaque mise à jour des signatures.
+          env: [{ name: CLAMD_CONF_ConcurrentDatabaseReload, value: 'no' }]
           ports: [{ containerPort: 3310 }]
           readinessProbe: { tcpSocket: { port: 3310 }, initialDelaySeconds: 60, periodSeconds: 20 }
-          resources: { requests: { cpu: 50m, memory: 1200Mi }, limits: { memory: 3Gi } }
+          resources: { requests: { cpu: 50m, memory: 1200Mi }, limits: { memory: 2Gi } }
           volumeMounts: [{ name: signatures, mountPath: /var/lib/clamav }]
       volumes: [{ name: signatures, persistentVolumeClaim: { claimName: audit-clamav } }]
 ---

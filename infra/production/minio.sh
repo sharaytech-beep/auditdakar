@@ -19,4 +19,9 @@ mc admin policy create local audit-api /tmp/droits.json
 mc admin user add local audit-api "$S3_SECRET_ACCESS_KEY"
 # Refusé si le droit est déjà attaché : le contrôle qui suit fait foi.
 mc admin policy attach local audit-api --user audit-api 2>/dev/null || true
-mc admin user info local audit-api | grep -q 'PolicyName: audit-api'
+# Sans grep : l'image du stockage ne le contient pas.
+compte=$(mc admin user info local audit-api)
+case "$compte" in
+  *'PolicyName: audit-api'*) echo 'Stockage prêt' ;;
+  *) echo "Droit audit-api absent : $compte" >&2; exit 1 ;;
+esac
