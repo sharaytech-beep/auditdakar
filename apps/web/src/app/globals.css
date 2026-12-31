@@ -242,33 +242,49 @@
     }
   }
 
-  /* Écrans de connexion : champs et boutons plus grands, sur fond blanc. */
-  .connexion {
-    box-shadow:
-      0 0 0 1px var(--color-trait),
-      0 30px 70px -34px rgb(6 48 58 / 0.35);
-  }
+  /* Écrans de connexion : écriture sur une ligne, comme sur une feuille, plutôt que des boîtes. */
   .connexion .champ {
-    @apply min-h-12 rounded-xl px-4 text-[0.95rem];
+    @apply min-h-11 rounded-none border-0 border-b-[1.5px] border-trait bg-transparent px-0 text-base shadow-none;
+    transition: border-color 0.2s;
+  }
+  .connexion .champ:focus {
+    border-color: var(--color-canard);
+    box-shadow: 0 1px 0 var(--color-canard);
+  }
+  .connexion form {
+    row-gap: 1.5rem !important;
   }
   .connexion [type='submit'] {
-    @apply min-h-12 w-full rounded-xl text-[0.95rem];
-    background: linear-gradient(100deg, #1f7d8c, var(--color-canard) 70%);
-    box-shadow: 0 14px 26px -14px rgb(15 94 107 / 0.8);
+    @apply min-h-12 w-full text-[0.95rem];
   }
-  .connexion [type='submit']:hover:not(:disabled) {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
+  .bureau {
+    background:
+      linear-gradient(-90deg, white, transparent 22%),
+      repeating-linear-gradient(0deg, transparent 0 39px, rgb(15 94 107 / 0.07) 39px 40px),
+      var(--color-canard-clair);
+  }
+  .feuille {
+    @apply rounded-lg bg-white;
+    box-shadow:
+      0 0 0 1px rgb(6 48 58 / 0.06),
+      0 30px 60px -34px rgb(6 48 58 / 0.45);
+  }
+  .cachet {
+    color: var(--color-canard);
+    opacity: 0.92;
+    rotate: -14deg;
+    animation: tampon 0.5s 0.95s var(--ressort) backwards;
   }
   .case {
-    @apply flex h-14 items-center justify-center rounded-xl border-[1.5px] bg-white text-2xl text-canard-fonce sm:h-16;
-    transition:
-      border-color 0.2s,
-      box-shadow 0.2s;
+    @apply flex h-14 items-center justify-center border-b-2 text-[1.9rem] text-canard-fonce tabular-nums;
+    transition: border-color 0.2s;
+  }
+  .case:nth-child(4) {
+    grid-column-start: 5;
   }
   :focus + div > .case[data-active] {
     border-color: var(--color-canard) !important;
-    box-shadow: 0 0 0 4px rgb(15 94 107 / 0.14);
+    background: linear-gradient(0deg, var(--color-canard-clair), transparent 70%);
   }
   .chiffre {
     animation: chiffre 0.28s var(--ressort);
@@ -278,17 +294,11 @@
   }
   .profil {
     transition:
-      transform 0.25s var(--ressort),
-      border-color 0.2s,
-      box-shadow 0.25s;
+      padding 0.3s var(--ressort),
+      background-color 0.2s;
   }
   .profil:hover:not(:disabled) {
-    transform: translateY(-2px);
-    border-color: var(--color-canard);
-    box-shadow: 0 16px 30px -20px rgb(6 48 58 / 0.55);
-  }
-  .flotte {
-    animation: flotte 6s ease-in-out infinite;
+    @apply bg-canard-clair/50 px-3;
   }
 
   .champ {
@@ -383,11 +393,6 @@
   40%,
   80% {
     transform: translateX(8px);
-  }
-}
-@keyframes flotte {
-  50% {
-    transform: translateY(-9px);
   }
 }
 @keyframes voile {

@@ -40,7 +40,7 @@ export function DemoProfiles({
 }) {
   const { busy, run } = useAction();
   return (
-    <ul className="grid gap-2.5">
+    <ul className="border-t border-trait">
       {profiles.map((p, i) => {
         const [Icon, text] = ABOUT[p.role ?? 'PLATEFORME'];
         return (
@@ -49,9 +49,9 @@ export function DemoProfiles({
               type="button"
               disabled={busy}
               onClick={() => void run(() => onEnter(p.key))}
-              className="profil group flex w-full items-center gap-4 rounded-2xl border border-trait bg-white px-4 py-3 text-left disabled:opacity-60"
+              className="profil group flex w-full items-center gap-4 border-b border-trait py-3 text-left disabled:opacity-60"
             >
-              <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-canard-clair text-canard transition-colors duration-200 group-hover:bg-canard group-hover:text-white">
+              <span className="flex size-10 flex-none items-center justify-center rounded-full bg-canard-clair text-canard transition-colors duration-200 group-hover:bg-canard group-hover:text-white">
                 <Icon size={20} aria-hidden />
               </span>
               <span className="min-w-0 flex-1 leading-snug">

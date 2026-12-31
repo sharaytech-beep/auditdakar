@@ -90,7 +90,6 @@ export default function LoginPage() {
   if (options?.demo)
     return (
       <AuthFrame
-        wide
         title="Choisissez un profil"
         description="Un clic et vous êtes dans l'application. Tout est fictif et remis à neuf chaque nuit."
       >
@@ -105,7 +104,7 @@ export default function LoginPage() {
     );
   if (step.name === 'login')
     return (
-      <AuthFrame title="Connexion" description="Accédez à vos dossiers d'audit.">
+      <AuthFrame proofs={0} title="Connexion" description="Accédez à vos dossiers d'audit.">
         <Form
           fields={[
             { name: 'email', label: 'Adresse e-mail', type: 'email', required: true },
@@ -129,12 +128,12 @@ export default function LoginPage() {
             if (first === 'email') void sendCode();
           }}
         />
-        <DemoLink className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-trait font-medium text-canard-fonce transition-colors hover:border-canard hover:text-canard" />
+        <DemoLink className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-lg border border-trait font-medium text-canard-fonce transition-colors hover:border-canard hover:text-canard" />
       </AuthFrame>
     );
   if (step.name === 'codes')
     return (
-      <AuthFrame title="Codes de secours">
+      <AuthFrame proofs={2} title="Codes de secours">
         <BackupCodes codes={step.codes} onDone={() => void enter()} />
       </AuthFrame>
     );
@@ -142,6 +141,7 @@ export default function LoginPage() {
   if (step.name === 'enroll')
     return (
       <AuthFrame
+        proofs={1}
         title={byApp ? 'Protégez votre compte' : 'Vérifiez votre e-mail'}
         description={byApp ? undefined : sent}
       >
@@ -161,6 +161,7 @@ export default function LoginPage() {
     );
   return (
     <AuthFrame
+      proofs={1}
       title={method === 'email' ? 'Vérifiez votre e-mail' : 'Double authentification'}
       description={
         method === 'email'

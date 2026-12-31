@@ -72,7 +72,7 @@ export function CodeForm({
           }}
           className="peer absolute inset-0 z-10 size-full cursor-text opacity-0"
         />
-        <div aria-hidden className="grid grid-cols-6 gap-2 sm:gap-2.5">
+        <div aria-hidden className="grid grid-cols-[repeat(3,1fr)_0.4rem_repeat(3,1fr)] gap-2.5">
           {Array.from({ length: LENGTH }, (_, i) => (
             <span
               key={i}
@@ -84,7 +84,7 @@ export function CodeForm({
           ))}
         </div>
       </div>
-      <Button type="submit" className="mt-6" disabled={busy || code.length !== LENGTH}>
+      <Button type="submit" className="mt-8" disabled={busy || code.length !== LENGTH}>
         {busy ? 'Vérification…' : submit}
       </Button>
       {onResend && (
