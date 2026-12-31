@@ -8,11 +8,14 @@ Même chaîne qu'EDUCORE : push sur `main` → contrôles → images Docker Hub 
 2. **GitHub → Settings → Secrets and variables → Actions**
    - Secrets : `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY`
    - Variable : `DEPLOY_ENABLED` = `true`. Les images sont publiées sous `sharaytech/audit-api` et `sharaytech/audit-web`.
-3. **Sur le serveur**, quand l'étape « images » est verte :
+3. Quand l'étape « images » est verte, comme pour EDUCORE : copier les fichiers **depuis le PC** (PowerShell, dossier du projet), puis installer **sur le serveur**.
+   ```powershell
+   ssh root@<IP> mkdir -p /opt/audit
+   scp -r infra root@<IP>:/opt/audit/
+   ```
    ```bash
-   git clone --depth 1 https://github.com/sharaytech-beep/auditdakar.git /opt/audit
    bash /opt/audit/infra/k8s/installer.sh
    ```
    Le script crée les secrets, installe, attend que tout réponde, puis affiche **une seule fois** le mot de passe des comptes de démonstration.
 
-L'étape « deploiement » de GitHub échoue tant que cette installation n'a pas eu lieu. Ensuite, chaque push sur `main` met la démonstration à jour. Une modification de `infra/k8s/audit.yaml` demande en plus `git -C /opt/audit pull` puis `kubectl apply -f /opt/audit/infra/k8s/audit.yaml`.
+L'étape « deploiement » de GitHub échoue tant que cette installation n'a pas eu lieu. Ensuite, chaque push sur `main` met la démonstration à jour. Une modification de `infra/k8s/audit.yaml` demande en plus de recopier `infra`, puis `kubectl apply -f /opt/audit/infra/k8s/audit.yaml`.
