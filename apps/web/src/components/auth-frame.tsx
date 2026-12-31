@@ -2,6 +2,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from './logo';
+import { Seal } from './seal';
 
 const LINES = [
   ['521', 'Banques locales', '48 250 000', '41 900 000'],
@@ -37,27 +38,7 @@ const Desk = () => (
           </tbody>
         </table>
         <div className="h-32 border-t border-trait" />
-        <svg viewBox="0 0 200 200" className="cachet absolute right-10 -bottom-6 size-52">
-          <defs>
-            <path id="tour" d="M100 100m-72 0a72 72 0 1 1 144 0a72 72 0 1 1-144 0" />
-          </defs>
-          <g fill="none" stroke="currentColor">
-            <circle cx="100" cy="100" r="95" strokeWidth="4" />
-            <circle cx="100" cy="100" r="60" strokeWidth="1.5" />
-            <path
-              d="m74 102 18 19 36-42"
-              stroke="#d4a017"
-              strokeWidth="13"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-          <text fill="currentColor" fontSize="15.5" fontWeight="600" letterSpacing="2">
-            <textPath href="#tour" textLength="440">
-              FEUILLE VISÉE • FEUILLE VERROUILLÉE •
-            </textPath>
-          </text>
-        </svg>
+        <Seal className="absolute right-10 -bottom-6 size-52 [animation-delay:950ms]" />
       </div>
     </div>
   </div>

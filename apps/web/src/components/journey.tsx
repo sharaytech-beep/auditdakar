@@ -156,7 +156,7 @@ export function Journey() {
           </h3>
           <p className="mt-4 max-w-prose leading-relaxed text-gris">{step.text}</p>
         </div>
-        <div className="verre-clair rounded-3xl p-6 text-[15px] sm:p-8">{step.view}</div>
+        <div className="feuille p-6 text-[15px] sm:p-8">{step.view}</div>
       </div>
     </div>
   );
