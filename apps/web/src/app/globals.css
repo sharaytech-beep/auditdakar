@@ -68,9 +68,8 @@
   }
   .atelier {
     background:
-      radial-gradient(60rem 36rem at 100% -8%, rgb(43 147 163 / 0.2), transparent 70%),
-      radial-gradient(48rem 34rem at 30% 108%, rgb(15 94 107 / 0.13), transparent 70%),
-      var(--color-fond);
+      radial-gradient(60rem 36rem at 100% -8%, rgb(43 147 163 / 0.15), transparent 70%),
+      radial-gradient(48rem 34rem at 20% 110%, rgb(15 94 107 / 0.09), transparent 70%), white;
     background-attachment: fixed;
   }
   .verre-menu {
@@ -83,7 +82,7 @@
   }
   .barre {
     border-bottom: 1px solid rgb(255 255 255 / 0.8);
-    background: rgb(244 246 247 / 0.72);
+    background: rgb(255 255 255 / 0.72);
     backdrop-filter: blur(18px) saturate(1.5);
   }
   .flottant {
@@ -135,11 +134,18 @@
   .souligne:hover {
     background-size: 100% 1px;
   }
-  .role {
-    transition: padding-left 0.35s var(--ressort);
+  /* Votre équipe : ce qui ne regarde pas la personne est caviardé. */
+  .caviar {
+    transform-origin: left;
+    animation: jauge 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
-  .role:hover {
-    padding-left: 0.75rem;
+  .rond {
+    @apply flex h-14 w-14 items-center justify-center rounded-full text-white;
+    box-shadow: 0 14px 30px -12px rgb(6 48 58 / 0.6);
+    transition: transform 0.25s var(--ressort);
+  }
+  .rond:hover {
+    transform: translateY(-3px);
   }
 
   .entree {
@@ -328,6 +334,57 @@
     @apply bg-canard-clair/50 px-3;
   }
 
+  /* Tableau de bord : la pile à viser, puis la carte des missions. */
+  .pile::before,
+  .pile::after {
+    content: '';
+    @apply absolute inset-0 rounded-lg bg-white;
+    z-index: -1;
+    box-shadow: 0 0 0 1px rgb(6 48 58 / 0.08);
+    transition: rotate 0.4s var(--ressort);
+  }
+  .pile::before {
+    rotate: -1.6deg;
+  }
+  .pile::after {
+    rotate: 1.2deg;
+  }
+  .pile:hover::before {
+    rotate: -2.6deg;
+  }
+  .pile:hover::after {
+    rotate: 2.1deg;
+  }
+  .tirer {
+    animation: tirer 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .etat {
+    @apply relative flex h-8 items-center justify-center overflow-hidden rounded-[5px] text-[11px] font-semibold text-white;
+    transition:
+      transform 0.2s var(--ressort),
+      opacity 0.2s;
+    animation: etat 0.45s var(--ressort) backwards;
+  }
+  a.etat:hover {
+    transform: scale(1.14);
+  }
+  .etat[data-stage='toStart'] {
+    box-shadow: inset 0 0 0 1px #cbd6d9;
+  }
+  .etat[data-stage='inProgress'] {
+    background: #dcebee;
+  }
+  .etat[data-stage='inReview'] {
+    background: #1f7d8c;
+  }
+  .etat[data-stage='locked'] {
+    background: var(--color-canard-fonce);
+  }
+  .etat[data-mine] {
+    box-shadow:
+      0 0 0 2px white,
+      0 0 0 4px var(--color-moutarde);
+  }
   .champ {
     @apply w-full rounded-md border border-trait bg-white px-2.5 py-1.5 outline-none transition-shadow focus:border-canard focus:ring-4 focus:ring-canard/10 disabled:bg-fond disabled:text-gris;
   }
@@ -348,6 +405,18 @@
   }
   .tableau .n {
     @apply text-right tabular-nums whitespace-nowrap;
+  }
+}
+@keyframes tirer {
+  from {
+    opacity: 0;
+    transform: translate(26px, 10px) rotate(2.5deg);
+  }
+}
+@keyframes etat {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
   }
 }
 @keyframes derive {

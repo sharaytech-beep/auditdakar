@@ -45,6 +45,12 @@ Le mot de passe temporaire s'affiche une seule fois. À la première connexion :
 dc exec api node dist/cli/main.js reinitialiser-2fa prenom@cabinet.sn
 ```
 
+Mot de passe oublié (un nouveau mot de passe temporaire s'affiche, le compte est déverrouillé) :
+
+```bash
+dc exec api node dist/cli/main.js mot-de-passe prenom@cabinet.sn
+```
+
 ## 4. Ajouter un cabinet
 
 Écran **Plateforme** → créer le cabinet avec l'adresse de son administrateur. Celui-ci reçoit une invitation valable 72 h, puis invite ses collaborateurs. Le super administrateur ne voit aucun dossier d'audit.

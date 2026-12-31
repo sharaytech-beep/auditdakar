@@ -17,6 +17,8 @@ export const EFFECTS: Record<string, string> = {
 };
 const STATUS: Record<string, string> = { OUVERT: 'Ouvert', REPONDU: 'Répondu', CLOTURE: 'Clôturé' };
 
+const lastVisa = (s: { visas: { signedAt: Date }[] }) => s.visas.at(-1)?.signedAt.getTime() ?? 0;
+
 @Injectable()
 export class SynthesisService {
   constructor(
@@ -136,24 +138,90 @@ export class SynthesisService {
       const today = new Date(new Date().toISOString().slice(0, 10));
       const sheets = await tx.worksheet.findMany({
         where: { missionId: { in: ids } },
+        orderBy: { createdAt: 'asc' },
         select: {
           id: true,
           missionId: true,
+          cycleCode: true,
+          title: true,
           locked: true,
-          _count: { select: { visas: { where: { revokedAt: null } } } },
+          visas: { where: { revokedAt: null }, orderBy: { level: 'asc' } },
+          _count: {
+            select: {
+              procedures: { where: { status: 'A_FAIRE' } },
+              notes: { where: { status: { not: 'CLOTURE' } } },
+            },
+          },
         },
       });
-      const stages = { toStart: 0, inProgress: 0, inReview: 0, locked: 0 };
-      for (const s of sheets)
-        stages[
-          s.locked
-            ? 'locked'
-            : s._count.visas
-              ? 'inReview'
-              : progress.get(s.missionId)!.sheets[s.id]
-                ? 'inProgress'
-                : 'toStart'
-        ]++;
+      type Stage = 'toStart' | 'inProgress' | 'inReview' | 'locked';
+      const stageOf = (s: (typeof sheets)[number]): Stage =>
+        s.locked
+          ? 'locked'
+          : s.visas.length
+            ? 'inReview'
+            : progress.get(s.missionId)!.sheets[s.id]
+              ? 'inProgress'
+              : 'toStart';
+      const stages: Record<Stage, number> = { toStart: 0, inProgress: 0, inReview: 0, locked: 0 };
+      for (const s of sheets) stages[stageOf(s)]++;
+
+      // Les feuilles prêtes dont le prochain visa revient à la personne connectée, la plus ancienne d'abord.
+      const me = actor().userId;
+      const byMission = new Map(missions.map((m) => [m.id, m]));
+      const waiting = sheets
+        .filter((s) => {
+          const m = byMission.get(s.missionId)!;
+          const role = m.members.find((x) => x.userId === me)?.role;
+          return (
+            !s.locked &&
+            !!role &&
+            visaCircuit(m)[s.visas.length] === role &&
+            !s._count.procedures &&
+            !s.visas.some((v) => v.userId === me)
+          );
+        })
+        .sort((x, y) => lastVisa(x) - lastVisa(y));
+      const isWaiting = new Set(waiting.map((s) => s.id));
+      const names = await userNames(
+        tx,
+        waiting.slice(0, 5).flatMap((s) => s.visas.map((v) => v.userId)),
+      );
+      const awaiting = {
+        total: waiting.length,
+        sheets: waiting.slice(0, 5).map((s) => ({
+          id: s.id,
+          missionId: s.missionId,
+          entity: byMission.get(s.missionId)!.entity.name,
+          fiscalYear: byMission.get(s.missionId)!.fiscalYear,
+          cycleCode: s.cycleCode,
+          title: s.title,
+          openNotes: s._count.notes,
+          circuit: visaCircuit(byMission.get(s.missionId)!).map((role, i) => ({
+            role,
+            name: s.visas[i] ? names[s.visas[i].userId] : null,
+            signedAt: s.visas[i]?.signedAt ?? null,
+          })),
+        })),
+      };
+      /** État d'un cycle : celui de sa feuille, ou le moins avancé quand il en compte plusieurs. */
+      const cell = (missionId: string, code: string) => {
+        const own = sheets.filter((s) => s.missionId === missionId && s.cycleCode === code);
+        if (!own.length) return null;
+        const states = own.map(stageOf);
+        const stage: Stage = states.every((x) => x === states[0])
+          ? states[0]!
+          : states.some((x) => x === 'toStart' || x === 'inProgress')
+            ? 'inProgress'
+            : 'inReview';
+        return {
+          stage,
+          progress: progress.get(missionId)!.cycles[code] ?? 0,
+          visas: Math.min(...own.map((s) => s.visas.length)),
+          mine: own.some((s) => isWaiting.has(s.id)),
+          sheetId: own.length === 1 ? own[0]!.id : null,
+        };
+      };
       // Huit semaines, du lundi au dimanche, la semaine en cours comprise (Dakar est à l'heure UTC).
       const WEEK = 7 * 86_400_000;
       const monday = today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000;
@@ -166,7 +234,8 @@ export class SynthesisService {
         week: new Date(first + i * WEEK).toISOString().slice(0, 10),
         count: visas.filter((v) => Math.floor((v.signedAt.getTime() - first) / WEEK) === i).length,
       }));
-      const cycles = (await tx.auditCycle.findMany({ orderBy: { position: 'asc' } })).map((c) => {
+      const auditCycles = await tx.auditCycle.findMany({ orderBy: { position: 'asc' } });
+      const cycles = auditCycles.map((c) => {
         const values = missions
           .map((m) => progress.get(m.id)!.cycles[c.code])
           .filter((v) => v !== undefined);
@@ -184,13 +253,43 @@ export class SynthesisService {
         progress: progress.get(m.id)!.total,
         reportOn: m.reportOn,
         late: !!m.reportOn && m.reportOn < today,
+        visaLevels: visaCircuit(m).length,
+        cells: auditCycles.map((c) => cell(m.id, c.code)),
       }));
+      // Un rapport en retard reste affiché ; les autres étapes passées ne demandent plus rien.
+      const deadlines = missions
+        .flatMap((m) =>
+          (
+            [
+              ['PLANIFICATION', m.planningOn],
+              ['INTERIM', m.interimOn],
+              ['FINAL', m.finalOn],
+              ['RAPPORT', m.reportOn],
+            ] as const
+          ).flatMap(([kind, on]) =>
+            on && (on >= today || kind === 'RAPPORT')
+              ? [
+                  {
+                    missionId: m.id,
+                    entity: m.entity.name,
+                    kind,
+                    on,
+                    days: Math.round((on.getTime() - today.getTime()) / 86_400_000),
+                  },
+                ]
+              : [],
+          ),
+        )
+        .sort((x, y) => x.days - y.days)
+        .slice(0, 5);
       return {
         inProgress: rows.length,
         late: rows.filter((r) => r.late).length,
         openNotes: notes.length,
         closed: await tx.mission.count({ where: { status: 'CLOTUREE' } }),
         sheets: stages,
+        awaiting,
+        deadlines,
         visasByWeek,
         cycles,
         missions: rows,

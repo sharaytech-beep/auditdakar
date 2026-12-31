@@ -4,6 +4,9 @@
 
 ### Ajouté
 
+- 2026-12-31 : tableau de bord refait : feuilles qui attendent votre visa, carte des missions par cycle, prochaines échéances, équipe (D28).
+- 2026-12-31 : page d'accueil : dossier vu par chaque rôle, assistant et bouton WhatsApp (D29).
+- 2026-12-31 : commande `mot-de-passe <e-mail>` pour redonner un accès à un compte depuis le serveur.
 - 2026-12-31 : nouveau design (page d'accueil, menu latéral, barre du haut, graphiques du tableau de bord, connexion et code sur fond blanc) et logo (D26).
 - 2026-12-31 : démonstration en un clic par profil, séparée de la vraie application ; commande `retirer-demo` ; script `mise-en-route.sh` à la place de `comptes.sh` (D27).
 - 2026-12-31 : modules 01 à 16 : comptes et 2FA, cabinets, clients et missions, dossiers permanent et annuel, balances, feuilles maîtresses, pièces, revue et visas, piste d'audit, synthèse, report, clôture et archive.

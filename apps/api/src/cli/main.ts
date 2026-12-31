@@ -1,4 +1,4 @@
-// Commandes du serveur : node dist/cli/main.js <referentiel | super-admin | reinitialiser-2fa | changer-email | tester-email | demo | retirer-demo> [arguments]
+// Commandes du serveur : node dist/cli/main.js <referentiel | super-admin | mot-de-passe | reinitialiser-2fa | changer-email | tester-email | demo | retirer-demo> [arguments]
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { z } from 'zod';
@@ -35,7 +35,7 @@ async function main() {
       if (command === 'retirer-demo') return say(await retireDemo(app));
       if (!email?.includes('@'))
         throw new Error(
-          'Usage : main.js super-admin <e-mail> [Nom complet] | reinitialiser-2fa <e-mail> | changer-email <ancien> <nouveau> | tester-email <e-mail> | referentiel | demo | retirer-demo',
+          'Usage : main.js super-admin <e-mail> [Nom complet] | mot-de-passe <e-mail> | reinitialiser-2fa <e-mail> | changer-email <ancien> <nouveau> | tester-email <e-mail> | referentiel | demo | retirer-demo',
         );
       if (command === 'super-admin') {
         const password = temporaryPassword();
@@ -56,6 +56,28 @@ async function main() {
         });
         return say(
           `Compte créé : ${email}\nMot de passe temporaire (affiché une seule fois) : ${password}\nÀ la première connexion : application Authenticator, puis nouveau mot de passe.`,
+        );
+      }
+      if (command === 'mot-de-passe') {
+        const password = temporaryPassword();
+        const passwordHash = await hashPassword(password);
+        await db.auth(async (tx) => {
+          const u = await tx.user.findUnique({ where: { email } });
+          if (!u) throw new Error(`Aucun compte avec l'adresse ${email}.`);
+          await tx.user.update({
+            where: { id: u.id },
+            data: { passwordHash, mustChangePassword: true, failedAttempts: 0, lockedUntil: null },
+          });
+          await tx.session.deleteMany({ where: { userId: u.id } });
+          await auditEvent(
+            tx,
+            'compte.mot_de_passe',
+            { type: 'users', id: u.id },
+            { par: 'ligne de commande' },
+          );
+        });
+        return say(
+          `Mot de passe temporaire (affiché une seule fois) : ${password}\nIl sera à changer dès la connexion. La double authentification reste inchangée.`,
         );
       }
       if (command === 'reinitialiser-2fa') {

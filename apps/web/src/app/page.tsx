@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DemoLink } from '@/components/demo';
 import { Figures } from '@/components/figures';
+import { HelpDock } from '@/components/help-dock';
 import { Journey } from '@/components/journey';
 import { Logo } from '@/components/logo';
+import { RoleView } from '@/components/role-view';
 import { VisaDemo } from '@/components/visa-demo';
 
 export const metadata: Metadata = {
@@ -34,13 +36,6 @@ const SAFETY = [
     title: 'Deux preuves pour entrer',
     text: 'Le mot de passe ne suffit pas : un code à usage unique est demandé à chaque connexion.',
   },
-];
-const ROLES = [
-  ['Auditeur', 'Documente les feuilles, joint les pièces et pose le premier visa.'],
-  ['Chef de mission', 'Suit l’avancement, relit et ouvre les notes de revue.'],
-  ['Associé signataire', 'Voit toutes les missions du cabinet et signe le dernier visa.'],
-  ['Réviseur indépendant', 'Porte un second regard sur les missions qui l’exigent.'],
-  ['Administrateur', 'Gère les comptes, sans accès au contenu des dossiers.'],
 ];
 
 const TRAIL = [
@@ -201,22 +196,12 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="roles" className="scroll-mt-20 px-5 py-20 lg:px-8 lg:py-28">
+        <section id="roles" className="scroll-mt-20 overflow-x-clip px-5 py-20 lg:px-8 lg:py-28">
           <div className="mx-auto max-w-[1216px]">
             <h2 className="revele max-w-3xl text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
               Chacun voit ce dont il a besoin, rien de plus
             </h2>
-            <dl className="mt-10 border-t border-trait">
-              {ROLES.map(([role, text]) => (
-                <div
-                  key={role}
-                  className="role grid gap-1 border-b border-trait py-5 sm:grid-cols-[minmax(0,20rem)_1fr] sm:items-baseline sm:gap-8"
-                >
-                  <dt className="text-xl font-semibold text-canard-fonce">{role}</dt>
-                  <dd className="leading-relaxed text-gris">{text}</dd>
-                </div>
-              ))}
-            </dl>
+            <RoleView />
           </div>
         </section>
       </main>
@@ -242,6 +227,7 @@ export default function Home() {
           </p>
         </div>
       </footer>
+      <HelpDock />
     </div>
   );
 }

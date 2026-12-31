@@ -124,6 +124,7 @@ describe('contenu des feuilles, synthèse et référentiel', () => {
       sum(all.map((x) => x.visas.length)),
     );
     expect(body.cycles).toHaveLength(13);
+    expect(body.missions[0].cells).toHaveLength(13);
     expect(JSON.stringify((await stranger.get('/dashboard').expect(200)).body)).not.toContain(
       missionId,
     );

@@ -78,7 +78,9 @@ test("tous les écrans de l'associé s'affichent sans erreur", async ({ page }) 
     await shot(page, name);
   };
   await page.waitForLoadState('networkidle');
-  const mission = (await page.getByRole('link', { name: /Teranga Négoce/ }).getAttribute('href'))!;
+  const mission = (await page
+    .getByRole('link', { name: /Teranga Négoce.*, exercice/ })
+    .getAttribute('href'))!;
   for (const p of ['missions', 'tableau', 'clients', 'referentiel', 'journal', 'compte'])
     await visit(`/${p}`, p);
   for (const p of [

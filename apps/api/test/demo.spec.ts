@@ -71,6 +71,10 @@ describe('en mode démonstration', () => {
     const d = (await associe.get('/dashboard').expect(200)).body;
     expect(d).toMatchObject({ inProgress: 6, late: 1, closed: 1 });
     for (const n of Object.values(d.sheets)) expect(n).toBeGreaterThan(3);
+    expect(d.awaiting.total).toBeGreaterThan(0);
+    expect(d.deadlines[0].days).toBeLessThan(0);
+    const first = d.awaiting.sheets.find((s: { openNotes: number }) => !s.openNotes);
+    await associe.post(`/worksheets/${first.id}/visas`).expect(201);
     expect(d.visasByWeek.filter((w: { count: number }) => w.count).length).toBeGreaterThan(5);
     const broken = await asCabinet(
       DEMO_CABINET_ID,
