@@ -26,7 +26,7 @@ Légende : ✅ en place et testé · 🟡 partiel · ⬜ à faire.
 - **Limite de débit en mémoire** : valable pour une seule instance de l'API (cas prévu). Plusieurs instances : la passer dans Redis.
 - **Administrateur du serveur** : une personne qui a tous les droits sur le serveur peut lire la base. Restreindre les accès SSH et garder les clés dans un coffre.
 - **Fin de la chaîne d'audit** : un superutilisateur PostgreSQL pourrait couper les dernières lignes et tout recalculer. Les copies distantes quotidiennes permettent de le détecter.
-- **MinIO** : l'éditeur ne publie plus d'images communautaires. La version utilisée est figée, n'est jamais exposée sans lien signé, et son remplacement est à prévoir (D22).
+- **MinIO** : projet archivé par son éditeur. Silo, sa suite communautaire, le remplace (D22) : version figée, jamais exposée sans lien signé ; suivre ses avis de sécurité.
 
 ## Charge
 

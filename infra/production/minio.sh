@@ -1,6 +1,8 @@
 #!/bin/sh
 # Bucket privé et chiffré ; l'API reçoit un compte limité à ce bucket, jamais le compte administrateur.
 set -eu
+# Selon l'image, le client s'appelle mc ou mcli.
+command -v mc >/dev/null 2>&1 || mc() { mcli "$@"; }
 i=0
 until mc alias set local http://minio:9000 administrateur "$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
   i=$((i + 1)); [ "$i" -lt 60 ] || { echo 'MinIO ne répond pas' >&2; exit 1; }; sleep 1

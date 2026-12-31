@@ -113,7 +113,7 @@ services:
 
   minio:
     <<: *journal
-    image: ${IMAGE_MINIO:-minio/minio:RELEASE.2025-09-07T16-13-09Z}
+    image: ${IMAGE_MINIO:-pgsty/silo:RELEASE.2026-12-26T00-00-00Z}
     command: server /data
     environment:
       MINIO_ROOT_USER: administrateur
@@ -123,7 +123,7 @@ services:
     volumes: ['minio:/data']
 
   minio-init:
-    image: ${IMAGE_MC:-minio/mc:RELEASE.2025-08-13T08-35-41Z}
+    image: ${IMAGE_MINIO:-pgsty/silo:RELEASE.2026-12-26T00-00-00Z}
     restart: 'no'
     depends_on: { minio: { condition: service_started } }
     environment:

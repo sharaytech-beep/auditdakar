@@ -6,7 +6,7 @@ Points d'attention :
 
 - `jszip` est utilisé sous licence **MIT** (choix offert par son auteur).
 - `sharp` embarque **libvips** (LGPL-3.0), utilisée sans modification comme bibliothèque séparée.
-- **MinIO** (AGPL-3.0) et **ClamAV** (GPL-2.0) sont des programmes distincts, utilisés sans modification : le code du projet n'est pas soumis à ces licences.
+- **Silo**, suite de MinIO (AGPL-3.0), et **ClamAV** (GPL-2.0) sont des programmes distincts, utilisés sans modification : le code du projet n'est pas soumis à ces licences.
 - PostgreSQL (licence PostgreSQL), Nginx (BSD-2), Redis 7 (selon la version : BSD-3 ou RSALv2/SSPL ; l'usage interne est permis).
 - Police **Poppins** : OFL-1.1.
 
