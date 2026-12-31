@@ -3,6 +3,7 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   acceptInvitationSchema,
   changePasswordSchema,
+  demoEntrySchema,
   loginSchema,
   secondFactorSchema,
   selectCabinetSchema,
@@ -22,6 +23,7 @@ import {
   ZBody,
   type AuthedRequest,
 } from '../core/http';
+import { demoProfiles } from './demo';
 import { AuthService } from './auth.service';
 
 @ApiTags('Connexion et compte')
@@ -39,6 +41,30 @@ export class AuthController {
     });
   }
 
+  /** Ce que la page de connexion doit proposer : profils de la démonstration, ou lien vers elle. */
+  @Get('options')
+  @Public()
+  options() {
+    const { DEMO_MODE, DEMO_URL } = config();
+    return {
+      demo: DEMO_MODE,
+      demoUrl: DEMO_URL ?? null,
+      profiles: DEMO_MODE ? demoProfiles() : [],
+    };
+  }
+  @Post('demo')
+  @HttpCode(200)
+  @Public()
+  @RateLimit(30)
+  @DocBody(demoEntrySchema)
+  async demo(
+    @ZBody(demoEntrySchema) b: z.infer<typeof demoEntrySchema>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, step } = await this.auth.enterDemo(b.profile);
+    this.setCookie(res, token);
+    return { step };
+  }
   @Post('login')
   @HttpCode(200)
   @Public()

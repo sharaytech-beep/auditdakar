@@ -134,6 +134,49 @@ export class SynthesisService {
         include: { user: true },
       });
       const today = new Date(new Date().toISOString().slice(0, 10));
+      const sheets = await tx.worksheet.findMany({
+        where: { missionId: { in: ids } },
+        select: {
+          id: true,
+          missionId: true,
+          locked: true,
+          _count: { select: { visas: { where: { revokedAt: null } } } },
+        },
+      });
+      const stages = { toStart: 0, inProgress: 0, inReview: 0, locked: 0 };
+      for (const s of sheets)
+        stages[
+          s.locked
+            ? 'locked'
+            : s._count.visas
+              ? 'inReview'
+              : progress.get(s.missionId)!.sheets[s.id]
+                ? 'inProgress'
+                : 'toStart'
+        ]++;
+      // Huit semaines, du lundi au dimanche, la semaine en cours comprise (Dakar est à l'heure UTC).
+      const WEEK = 7 * 86_400_000;
+      const monday = today.getTime() - ((today.getUTCDay() + 6) % 7) * 86_400_000;
+      const first = monday - 7 * WEEK;
+      const visas = await tx.visa.findMany({
+        where: { revokedAt: null, signedAt: { gte: new Date(first) } },
+        select: { signedAt: true },
+      });
+      const visasByWeek = Array.from({ length: 8 }, (_, i) => ({
+        week: new Date(first + i * WEEK).toISOString().slice(0, 10),
+        count: visas.filter((v) => Math.floor((v.signedAt.getTime() - first) / WEEK) === i).length,
+      }));
+      const cycles = (await tx.auditCycle.findMany({ orderBy: { position: 'asc' } })).map((c) => {
+        const values = missions
+          .map((m) => progress.get(m.id)!.cycles[c.code])
+          .filter((v) => v !== undefined);
+        const sum = values.reduce((n, v) => n + v, 0);
+        return {
+          code: c.code,
+          label: c.label,
+          progress: values.length ? Math.round(sum / values.length) : 0,
+        };
+      });
       const rows = missions.map((m) => ({
         id: m.id,
         entity: m.entity.name,
@@ -147,6 +190,9 @@ export class SynthesisService {
         late: rows.filter((r) => r.late).length,
         openNotes: notes.length,
         closed: await tx.mission.count({ where: { status: 'CLOTUREE' } }),
+        sheets: stages,
+        visasByWeek,
+        cycles,
         missions: rows,
         workload: members
           .map((m) => ({

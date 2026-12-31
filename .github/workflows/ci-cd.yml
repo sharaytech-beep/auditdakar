@@ -179,3 +179,9 @@ jobs:
               kubectl -n audit logs deployment/audit-api -c api --tail=60 || true
               exit 1
             fi
+            # Démonstration publique, si elle est installée : un souci chez elle ne bloque jamais la vraie application.
+            if kubectl -n audit get deployment/audit-demo >/dev/null 2>&1; then
+              kubectl -n audit set image deployment/audit-demo api="$API" migrate="$API" &&
+                kubectl -n audit rollout status deployment/audit-demo --timeout=300s ||
+                echo "::warning::La démonstration n'a pas redémarré"
+            fi

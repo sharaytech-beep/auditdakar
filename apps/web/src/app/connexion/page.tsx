@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { AuthFrame } from '@/components/auth-frame';
+import { CodeForm } from '@/components/code-form';
+import { DemoLink, DemoProfiles, useLoginOptions } from '@/components/demo';
 import { BackupCodes, TotpSetup } from '@/components/two-factor';
 import { Button, Form, notify, useAction } from '@/components/ui';
 import { api, post } from '@/lib/api';
@@ -17,6 +19,8 @@ const LABELS: Record<Method, string> = {
   backup: 'Code de secours',
 };
 
+const masked = (email: string) => email.replace(/^(.{1,2}).*(?=@)/, '$1***');
+
 async function enter() {
   const me = await api<Me>('/auth/me');
   window.location.assign(
@@ -27,7 +31,9 @@ async function enter() {
         : me.cabinetId
           ? me.role === 'ADMIN_CABINET'
             ? '/utilisateurs'
-            : '/missions'
+            : me.role === 'ASSOCIE'
+              ? '/tableau'
+              : '/missions'
           : '/compte',
   );
 }
@@ -36,37 +42,70 @@ export default function LoginPage() {
   const [step, setStep] = useState<Step>({ name: 'login' });
   const [method, setMethod] = useState<Method>('totp');
   const [app, setApp] = useState(false);
-  const { busy, run } = useAction();
+  const options = useLoginOptions();
+  const [email, setEmail] = useState('');
+  const [mail, setMail] = useState<'envoi' | 'parti' | 'echec'>('envoi');
+  const { run } = useAction();
   const sendCode = () =>
     run(async () => {
-      await post('/auth/2fa/email');
-    }, 'Code envoyé par e-mail');
+      setMail('envoi');
+      try {
+        await post('/auth/2fa/email');
+        setMail('parti');
+      } catch (e) {
+        setMail('echec');
+        throw e;
+      }
+    });
   const verify = async (code: string, m: Method) => {
     const r = await post<{ backupCodes?: string[] }>('/auth/2fa/verify', { method: m, code });
     if (r.backupCodes) setStep({ name: 'codes', codes: r.backupCodes });
     else await enter();
   };
   const emailForm = (
-    <>
-      <Form
-        fields={[
-          { name: 'code', label: 'Code à 6 chiffres reçu par e-mail', required: true, max: 6 },
-        ]}
-        submit="Valider"
-        onSubmit={(v) => verify(String(v.code), 'email')}
-      />
-      <p className="mt-3 text-gris">
-        Rien reçu ? Regardez dans les courriers indésirables, ou{' '}
-        <Button kind="lien" disabled={busy} onClick={() => void sendCode()}>
-          renvoyer le code
-        </Button>
-      </p>
-    </>
+    <CodeForm
+      key={mail === 'echec' ? 'echec' : 'envoi'}
+      label="Code à 6 chiffres reçu par e-mail"
+      resendNow={mail === 'echec'}
+      onSubmit={(code) => verify(code, 'email')}
+      onResend={async () => {
+        await post('/auth/2fa/email');
+        setMail('parti');
+      }}
+    />
   );
+  const sent =
+    mail === 'envoi' ? (
+      'Envoi du code en cours…'
+    ) : mail === 'echec' ? (
+      "Le code n'a pas pu partir. Demandez-en un nouveau dans un instant."
+    ) : (
+      <>
+        Nous avons envoyé un code à{' '}
+        <strong className="font-medium text-encre">{masked(email)}</strong>. Il est valable 10
+        minutes.
+      </>
+    );
 
+  if (options?.demo)
+    return (
+      <AuthFrame
+        wide
+        title="Choisissez un profil"
+        description="Un clic et vous êtes dans l'application. Tout est fictif et remis à neuf chaque nuit."
+      >
+        <DemoProfiles
+          profiles={options.profiles}
+          onEnter={async (profile) => {
+            await post('/auth/demo', { profile });
+            await enter();
+          }}
+        />
+      </AuthFrame>
+    );
   if (step.name === 'login')
     return (
-      <AuthFrame title="Connexion">
+      <AuthFrame title="Connexion" description="Accédez à vos dossiers d'audit.">
         <Form
           fields={[
             { name: 'email', label: 'Adresse e-mail', type: 'email', required: true },
@@ -83,12 +122,14 @@ export default function LoginPage() {
               r.step === 'ENROLL' && r.methods.includes('email')
                 ? 'email'
                 : (r.methods[0] ?? 'totp');
+            setEmail(String(v.email));
             setApp(false);
             setMethod(first);
             setStep({ name: r.step === 'ENROLL' ? 'enroll' : 'factor', methods: r.methods });
             if (first === 'email') void sendCode();
           }}
         />
+        <DemoLink className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-trait font-medium text-canard-fonce transition-colors hover:border-canard hover:text-canard" />
       </AuthFrame>
     );
   if (step.name === 'codes')
@@ -97,10 +138,14 @@ export default function LoginPage() {
         <BackupCodes codes={step.codes} onDone={() => void enter()} />
       </AuthFrame>
     );
+  const byApp = app || (step.name === 'enroll' && !step.methods.includes('email'));
   if (step.name === 'enroll')
     return (
-      <AuthFrame title="Protégez votre compte">
-        {app || !step.methods.includes('email') ? (
+      <AuthFrame
+        title={byApp ? 'Protégez votre compte' : 'Vérifiez votre e-mail'}
+        description={byApp ? undefined : sent}
+      >
+        {byApp ? (
           <TotpSetup onDone={(codes) => setStep({ name: 'codes', codes })} />
         ) : (
           <>
@@ -115,25 +160,30 @@ export default function LoginPage() {
       </AuthFrame>
     );
   return (
-    <AuthFrame title="Double authentification">
+    <AuthFrame
+      title={method === 'email' ? 'Vérifiez votre e-mail' : 'Double authentification'}
+      description={
+        method === 'email'
+          ? sent
+          : method === 'totp'
+            ? "Ouvrez l'application Authenticator de votre téléphone."
+            : 'Chaque code de secours sert une seule fois.'
+      }
+    >
       {method === 'email' ? (
         emailForm
+      ) : method === 'totp' ? (
+        <CodeForm
+          label="Code affiché par l'application"
+          onSubmit={(code) => verify(code, 'totp')}
+        />
       ) : (
         <Form
-          key={method}
           fields={[
-            {
-              name: 'code',
-              label:
-                method === 'totp'
-                  ? "Code affiché par l'application"
-                  : 'Code de secours (XXXXX-XXXXX)',
-              required: true,
-              max: method === 'totp' ? 6 : 11,
-            },
+            { name: 'code', label: 'Code de secours (XXXXX-XXXXX)', required: true, max: 11 },
           ]}
           submit="Valider"
-          onSubmit={(v) => verify(String(v.code), method)}
+          onSubmit={(v) => verify(String(v.code), 'backup')}
         />
       )}
       <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-trait pt-4">

@@ -39,7 +39,6 @@ export async function firstLogin(page: Page, email: string, password: string) {
   await show.click();
   const secret = (await page.locator('code').textContent())!;
   await page.getByLabel("Code à 6 chiffres affiché par l'application").fill(totp(secret));
-  await page.getByRole('button', { name: 'Activer' }).click();
   await page.getByRole('button', { name: "J'ai noté mes codes" }).click();
   return { emailOffered };
 }

@@ -19,6 +19,7 @@ export const newPassword = z
   .max(128, 'Le mot de passe est trop long');
 
 // --- Connexion et compte
+export const demoEntrySchema = z.strictObject({ profile: z.string().regex(/^[a-z]{1,20}$/) });
 export const loginSchema = z.strictObject({ email, password: z.string().min(1).max(128) });
 export const secondFactorSchema = z.strictObject({
   method: z.enum(['totp', 'email', 'backup']),

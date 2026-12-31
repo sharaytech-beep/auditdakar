@@ -38,6 +38,13 @@ const schema = z.object({
   SMTP_PASSWORD: optional,
   EMAIL_FROM: z.string().default('Plateforme Audit <no-reply@example.com>'),
   PDF_CHROMIUM_PATH: optional,
+  /** Démonstration publique : on y entre en choisissant un profil fictif, sans mot de passe. Jamais sur la vraie base. */
+  DEMO_MODE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** Adresse de la démonstration, proposée par la vraie application. */
+  DEMO_URL: z.preprocess(blank, z.url({ protocol: /^https?$/ }).optional()),
 });
 
 export type Config = z.infer<typeof schema>;
@@ -49,6 +56,15 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       `Configuration invalide :\n${parsed.error.issues.map((i) => `- ${i.path.join('.')} : ${i.message}`).join('\n')}`,
     );
   const c = parsed.data;
+  // La démonstration s'ouvre sans mot de passe : elle refuse de démarrer si elle est reliée aux vrais services.
+  if (c.DEMO_MODE) {
+    const real = (['REDIS_URL', 'S3_ENDPOINT', 'SMTP_HOST'] as const).filter((k) => c[k]);
+    if (real.length)
+      throw new Error(`DEMO_MODE est incompatible avec les vrais services : ${real.join(', ')}`);
+    if (c.NODE_ENV === 'production' && !c.CLAMAV_HOST)
+      throw new Error('Obligatoire en production : CLAMAV_HOST');
+    return c;
+  }
   if (c.NODE_ENV === 'production') {
     const missing = (
       [

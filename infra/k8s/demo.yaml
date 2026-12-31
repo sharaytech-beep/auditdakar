@@ -1,0 +1,207 @@
+# DÉMONSTRATION PUBLIQUE, données fictives : https://audit-demo.sharay.tech (D27). On y entre en choisissant un profil.
+# Séparée de la vraie application : sa propre base vit dans le pod et disparaît avec lui. Aucun volume durable, aucun
+# secret de « audit-secrets », aucun e-mail. Seule sortie réseau : l'antivirus. Remise à neuf chaque nuit à 3 h.
+# Installer : bash infra/k8s/mise-en-route.sh
+# Retirer   : kubectl delete -f demo.yaml (rien de la vraie application n'est dans ce fichier),
+#             puis kubectl -n audit set env deployment/audit-api DEMO_URL-
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: audit-demo, namespace: audit }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: audit-demo } }
+  template:
+    metadata: { labels: { app: audit-demo } }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000 }
+      volumes:
+        - { name: base, emptyDir: { sizeLimit: 1Gi } }
+        - { name: pieces, emptyDir: { sizeLimit: 1Gi } }
+        - { name: scripts, configMap: { name: audit-scripts } }
+      initContainers:
+        # Base jetable à côté de l'API (« restartPolicy: Always » : elle reste allumée), joignable du pod seul.
+        - name: base
+          image: postgres:16-alpine
+          restartPolicy: Always
+          args: ['-c', 'listen_addresses=127.0.0.1', '-c', 'shared_buffers=64MB']
+          securityContext: { runAsUser: 70, runAsGroup: 70, allowPrivilegeEscalation: false }
+          env:
+            - { name: PGDATA, value: /var/lib/postgresql/data/pg }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: DB_ADMIN_PASSWORD } }
+            - name: DB_APP_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: DB_APP_PASSWORD } }
+            - name: DB_MIGRATOR_PASSWORD
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: DB_MIGRATOR_PASSWORD } }
+          volumeMounts:
+            - { name: base, mountPath: /var/lib/postgresql/data }
+            - { name: scripts, mountPath: /docker-entrypoint-initdb.d/base.sh, subPath: base.sh }
+          startupProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres, -d, audit] }
+            periodSeconds: 2
+            failureThreshold: 60
+          resources: { requests: { cpu: 20m, memory: 96Mi }, limits: { memory: 384Mi } }
+        - name: migrate
+          image: sharaytech/audit-api:latest
+          command: [sh, -c, 'node scripts/migrate.mjs && node dist/cli/main.js referentiel']
+          env:
+            - { name: NODE_ENV, value: development }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: DATABASE_URL } }
+            - name: DATABASE_MIGRATOR_URL
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: DATABASE_MIGRATOR_URL } }
+            - name: APP_ENCRYPTION_KEY
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: APP_ENCRYPTION_KEY } }
+      containers:
+        - name: api
+          image: sharaytech/audit-api:latest
+          ports: [{ containerPort: 4000 }]
+          securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true }
+          env:
+            - { name: DEMO_MODE, value: 'true' }
+            - { name: WEB_URL, value: 'https://audit-demo.sharay.tech' }
+            - { name: LOCAL_STORAGE_DIR, value: /pieces }
+            - { name: CLAMAV_HOST, value: audit-clamav }
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: DATABASE_URL } }
+            - name: APP_ENCRYPTION_KEY
+              valueFrom: { secretKeyRef: { name: audit-demo-secrets, key: APP_ENCRYPTION_KEY } }
+          volumeMounts: [{ name: pieces, mountPath: /pieces }]
+          # Au premier démarrage, l'API crée les missions fictives avant de répondre.
+          startupProbe:
+            {
+              httpGet: { path: /api/v1/health, port: 4000 },
+              periodSeconds: 5,
+              failureThreshold: 60,
+            }
+          readinessProbe:
+            { httpGet: { path: /api/v1/health, port: 4000 }, periodSeconds: 10, timeoutSeconds: 5 }
+          livenessProbe: { tcpSocket: { port: 4000 }, periodSeconds: 20 }
+          resources: { requests: { cpu: 50m, memory: 256Mi }, limits: { cpu: '1', memory: 1Gi } }
+---
+# Ni Internet, ni la vraie base, ni les autres sites du serveur : seulement l'antivirus et la résolution de son nom.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: audit-demo-sorties, namespace: audit }
+spec:
+  podSelector: { matchLabels: { app: audit-demo } }
+  policyTypes: ['Egress']
+  egress:
+    - to: [{ podSelector: { matchLabels: { app: audit-clamav } } }]
+      ports: [{ port: 3310, protocol: TCP }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: audit-demo, namespace: audit }
+spec:
+  selector: { app: audit-demo }
+  ports: [{ port: 4000, targetPort: 4000 }]
+---
+# Les moteurs de recherche ignorent la démonstration.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata: { name: demo-noindex, namespace: audit }
+spec: { headers: { customResponseHeaders: { X-Robots-Tag: 'noindex, nofollow' } } }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: audit-demo-http
+  namespace: audit
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: audit-https@kubernetescrd
+spec:
+  rules:
+    - host: audit-demo.sharay.tech
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: audit-web, port: { number: 3000 } } }
+---
+# Même site web que la vraie application (il ne contient aucune donnée) ; seule l'API diffère.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: audit-demo
+  namespace: audit
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: 'true'
+    traefik.ingress.kubernetes.io/router.middlewares: audit-demo-noindex@kubernetescrd
+spec:
+  tls: [{ hosts: [audit-demo.sharay.tech], secretName: audit-demo-tls }]
+  rules:
+    - host: audit-demo.sharay.tech
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: audit-demo, port: { number: 4000 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: audit-web, port: { number: 3000 } } }
+---
+# Remise à neuf de nuit : relancer le pod suffit, sa base repart vide. Un seul droit, sur ce seul déploiement.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: audit-demo-reset, namespace: audit }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: audit-demo-reset, namespace: audit }
+rules:
+  - apiGroups: ['apps']
+    resources: ['deployments']
+    resourceNames: ['audit-demo']
+    verbs: ['patch']
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: audit-demo-reset, namespace: audit }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: audit-demo-reset }
+subjects: [{ kind: ServiceAccount, name: audit-demo-reset, namespace: audit }]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: audit-demo-reset, namespace: audit }
+spec:
+  schedule: '0 3 * * *'
+  timeZone: 'Africa/Dakar'
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          serviceAccountName: audit-demo-reset
+          restartPolicy: Never
+          securityContext: { runAsUser: 1000, runAsNonRoot: true }
+          containers:
+            - name: reset
+              image: sharaytech/audit-api:latest
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: NODE_EXTRA_CA_CERTS
+                  value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+              command:
+                - node
+                - -e
+                - |
+                  const token = require('fs').readFileSync('/var/run/secrets/kubernetes.io/serviceaccount/token', 'utf8');
+                  const annotations = { 'audit/remise-a-neuf': new Date().toISOString() };
+                  fetch('https://kubernetes.default.svc/apis/apps/v1/namespaces/audit/deployments/audit-demo', {
+                    method: 'PATCH',
+                    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/strategic-merge-patch+json' },
+                    body: JSON.stringify({ spec: { template: { metadata: { annotations } } } }),
+                  }).then((r) => { console.log(r.status); process.exit(r.ok ? 0 : 1); });

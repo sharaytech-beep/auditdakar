@@ -15,6 +15,7 @@ import { PdfModule } from './reports/pdf';
 import { SynthesisModule } from './reports/synthesis';
 import { ReviewsModule } from './reviews/reviews';
 import { WorksheetsModule } from './worksheets/worksheets';
+import { config } from './core/config';
 import { requestContext } from './core/context';
 import { CoreModule } from './core/core.module';
 import { Db } from './core/db';
@@ -61,7 +62,10 @@ export class AppModule implements NestModule {
     consumer
       .apply((req: Request, _res: Response, next: NextFunction) =>
         requestContext.run(
-          { ip: req.ip ?? '', agent: String(req.headers['user-agent'] ?? '') },
+          // Le journal de la démonstration est lu par tous ses visiteurs : on n'y inscrit rien sur eux.
+          config().DEMO_MODE
+            ? { ip: '', agent: 'Visiteur de la démonstration' }
+            : { ip: req.ip ?? '', agent: String(req.headers['user-agent'] ?? '') },
           next,
         ),
       )

@@ -5,7 +5,10 @@ import { ApiError, post } from '@/lib/api';
 
 export default function InvitationPage() {
   return (
-    <AuthFrame title="Créer votre compte">
+    <AuthFrame
+      title="Créer votre compte"
+      description="Votre cabinet vous a invité. Choisissez votre mot de passe pour commencer."
+    >
       <Form
         fields={[
           { name: 'fullName', label: 'Nom complet', required: true, max: 120 },

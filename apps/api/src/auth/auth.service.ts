@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  NotFoundException,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -22,6 +23,7 @@ import {
 import { auditEvent, Db, type Tx } from '../core/db';
 import { badRequest, conflict, forbidden, SESSION_MAX_MS } from '../core/http';
 import { Mailer } from '../core/mail';
+import { DEMO_CABINET_ID, DEMO_OPERATOR, DEMO_PEOPLE, demoEmail } from './demo';
 import { checkPassword, hashPassword, weakness } from './passwords';
 
 const MAX_FAILURES = 5;
@@ -46,9 +48,13 @@ export class AuthService {
       await this.fail(user, 'mot de passe');
       throw this.refused();
     }
-    const token = randomToken();
     const step = this.has2fa(user) ? 'PASSWORD' : 'ENROLL';
-    await this.db.auth((tx) =>
+    const { token } = await this.openSession(user, step);
+    return { token, step, methods: this.methods(user) };
+  }
+  private async openSession(user: User, step: 'PASSWORD' | 'ENROLL') {
+    const token = randomToken();
+    const { id } = await this.db.auth((tx) =>
       tx.session.create({
         data: {
           tokenHash: sha256(token),
@@ -60,7 +66,45 @@ export class AuthService {
         },
       }),
     );
-    return { token, step, methods: this.methods(user) };
+    return { id, token };
+  }
+
+  /** Démonstration publique : entre avec un profil fictif, remis en état si un visiteur précédent l'a modifié. */
+  async enterDemo(key: string) {
+    const person = config().DEMO_MODE && [...DEMO_PEOPLE, DEMO_OPERATOR].find((p) => p.key === key);
+    if (!person) throw new NotFoundException();
+    const { role, fullName } = person;
+    const cabinetId = DEMO_CABINET_ID;
+    const user = await this.db.auth(
+      async (tx) => {
+        const u = await tx.user.update({
+          where: { email: demoEmail(key) },
+          data: {
+            fullName,
+            active: true,
+            mustChangePassword: false,
+            isPlatformAdmin: !role,
+          },
+        });
+        if (role)
+          await tx.cabinetMember.updateMany({
+            where: { cabinetId, userId: u.id },
+            data: { role, active: true },
+          });
+        return u;
+      },
+      { cabinetId },
+    );
+    const { id: sessionId } = await this.openSession(user, 'PASSWORD');
+    const c = context();
+    c.actor = { userId: user.id, sessionId, cabinetId, role, isPlatformAdmin: !role };
+    await this.db.tenant((tx) =>
+      tx.cabinet.updateMany({
+        where: { id: cabinetId, suspended: true },
+        data: { suspended: false },
+      }),
+    );
+    return this.complete(user);
   }
 
   /** Le super admin n'a droit qu'à l'application Authenticator et aux codes de secours (D13). */
@@ -357,6 +401,7 @@ export class AuthService {
       isPlatformAdmin: user.isPlatformAdmin,
       mustChangePassword: user.mustChangePassword,
       totpEnabled: user.totpEnabled,
+      demo: config().DEMO_MODE,
       cabinetId: a.cabinetId,
       role: a.role,
       cabinets: members.map((m) => ({ id: m.cabinetId, name: m.cabinet.name, role: m.role })),

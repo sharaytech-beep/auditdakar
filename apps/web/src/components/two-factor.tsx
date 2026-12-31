@@ -1,7 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { post } from '@/lib/api';
-import { Button, Form, useAction } from './ui';
+import { CodeForm } from './code-form';
+import { Button, useAction } from './ui';
 
 export function TotpSetup({ onDone }: { onDone: (codes: string[]) => void }) {
   const [setup, setSetup] = useState<{ secret: string; qrCode: string }>();
@@ -38,18 +39,13 @@ export function TotpSetup({ onDone }: { onDone: (codes: string[]) => void }) {
           {setup.secret.match(/.{1,4}/g)?.join(' ')}
         </code>
       </p>
-      <Form
-        fields={[
-          {
-            name: 'code',
-            label: "Code à 6 chiffres affiché par l'application",
-            required: true,
-            max: 6,
-          },
-        ]}
+      <CodeForm
+        label="Code à 6 chiffres affiché par l'application"
         submit="Activer"
-        onSubmit={async (v) =>
-          onDone((await post<{ backupCodes: string[] }>('/auth/2fa/totp/confirm', v)).backupCodes)
+        onSubmit={async (code) =>
+          onDone(
+            (await post<{ backupCodes: string[] }>('/auth/2fa/totp/confirm', { code })).backupCodes,
+          )
         }
       />
     </div>

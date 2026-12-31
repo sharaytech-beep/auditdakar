@@ -110,9 +110,20 @@ describe('contenu des feuilles, synthèse et référentiel', () => {
 
   it('le tableau de bord du cabinet reste réservé et cloisonné', async () => {
     await junior.get('/dashboard').expect(403);
-    expect(
-      JSON.stringify((await client(app, a.partner).get('/dashboard').expect(200)).body),
-    ).toContain(missionId);
+    const { body } = await client(app, a.partner).get('/dashboard').expect(200);
+    expect(JSON.stringify(body)).toContain(missionId);
+    // Les totaux des graphiques sont ceux de la seule mission du cabinet.
+    const mission = (await client(app, a.partner).get(`/missions/${missionId}`).expect(200)).body;
+    const all = mission.cycles.flatMap(
+      (c: { worksheets: { visas: unknown[] }[] }) => c.worksheets,
+    ) as { visas: unknown[] }[];
+    const sum = (values: number[]) => values.reduce((n, v) => n + v, 0);
+    expect(sum(Object.values(body.sheets))).toBe(all.length);
+    expect(body.visasByWeek).toHaveLength(8);
+    expect(sum(body.visasByWeek.map((w: { count: number }) => w.count))).toBe(
+      sum(all.map((x) => x.visas.length)),
+    );
+    expect(body.cycles).toHaveLength(13);
     expect(JSON.stringify((await stranger.get('/dashboard').expect(200)).body)).not.toContain(
       missionId,
     );

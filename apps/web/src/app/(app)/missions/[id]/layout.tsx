@@ -31,7 +31,9 @@ export default function MissionLayout({ children }: { children: ReactNode }) {
       {mission && (
         <MissionContext.Provider value={{ mission, reload }}>
           <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-xl font-semibold text-canard-fonce">{mission.entity.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-canard-fonce">
+              {mission.entity.name}
+            </h1>
             <span className="text-gris">Exercice {mission.fiscalYear}</span>
             <Badge tone={mission.status === 'EN_COURS' ? 'canard' : 'gris'}>
               {mission.status === 'EN_COURS'
@@ -54,7 +56,7 @@ export default function MissionLayout({ children }: { children: ReactNode }) {
                   key={p}
                   href={base + p}
                   aria-current={active ? 'page' : undefined}
-                  className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap ${active ? 'border-moutarde font-medium text-canard-fonce' : 'border-transparent text-gris hover:text-canard'}`}
+                  className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap transition-colors ${active ? 'border-moutarde font-medium text-canard-fonce' : 'border-transparent text-gris hover:text-canard'}`}
                 >
                   {label}
                 </Link>
@@ -65,7 +67,7 @@ export default function MissionLayout({ children }: { children: ReactNode }) {
             <div className="gap-4 xl:grid xl:grid-cols-[270px_minmax(0,1fr)]">
               <nav
                 aria-label="Cycles"
-                className="mb-4 max-h-72 self-start overflow-y-auto rounded-lg border border-trait bg-white xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)]"
+                className="mb-4 max-h-72 surface self-start overflow-y-auto rounded-xl xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)]"
               >
                 {mission.cycles.map((c) => (
                   <div key={c.code} className="border-b border-trait last:border-0">
@@ -82,7 +84,7 @@ export default function MissionLayout({ children }: { children: ReactNode }) {
                           key={s.id}
                           href={`${base}/feuilles/${s.id}`}
                           aria-current={active ? 'page' : undefined}
-                          className={`block border-l-[3px] px-3 py-2 ${active ? 'border-moutarde bg-canard-clair' : 'border-transparent hover:bg-canard-clair/50'}`}
+                          className={`block border-l-[3px] px-3 py-2 transition-colors ${active ? 'border-moutarde bg-canard-clair' : 'border-transparent hover:bg-canard-clair/50'}`}
                         >
                           <span className="block">{s.title}</span>
                           <span className="mt-1 flex items-center gap-2 text-xs text-gris">

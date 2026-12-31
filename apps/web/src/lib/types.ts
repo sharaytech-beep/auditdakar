@@ -7,6 +7,8 @@ export interface Me {
   isPlatformAdmin: boolean;
   mustChangePassword: boolean;
   totpEnabled: boolean;
+  /** Démonstration publique, données fictives. */
+  demo: boolean;
   cabinetId: string | null;
   role: GlobalRole | null;
   cabinets: { id: string; name: string; role: GlobalRole }[];

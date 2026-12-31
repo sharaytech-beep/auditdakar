@@ -69,7 +69,7 @@ test("l'auditeur documente une feuille, joint une pièce et vise ; le chef voit 
 
 test("tous les écrans de l'associé s'affichent sans erreur", async ({ page }) => {
   await firstLogin(page, 'associe@demo.test', access().demo);
-  await expect(page).toHaveURL(/\/missions$/);
+  await expect(page).toHaveURL(/\/tableau$/);
   const problems = watch(page);
   const visit = async (path: string, name: string) => {
     await page.goto(path);

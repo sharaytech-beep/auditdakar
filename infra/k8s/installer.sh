@@ -28,7 +28,5 @@ for s in db redis minio api web clamav; do
     exit 1
   fi
 done
-echo '4/4 Comptes de démonstration'
-k exec deployment/audit-api -c api -- node dist/cli/main.js demo ||
-  echo '(Si la démonstration existe déjà, le mot de passe affiché la première fois reste valable.)'
+echo '4/4 Installation terminée. Ensuite : bash '"$D"'/mise-en-route.sh'
 echo 'Adresse : https://audit.sharay.tech'

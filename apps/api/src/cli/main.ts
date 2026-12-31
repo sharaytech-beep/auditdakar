@@ -1,4 +1,4 @@
-// Commandes du serveur : node dist/cli/main.js <referentiel | super-admin | reinitialiser-2fa | changer-email | tester-email | demo> [arguments]
+// Commandes du serveur : node dist/cli/main.js <referentiel | super-admin | reinitialiser-2fa | changer-email | tester-email | demo | retirer-demo> [arguments]
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { z } from 'zod';
@@ -9,7 +9,7 @@ import { requestContext } from '../core/context';
 import { randomToken } from '../core/crypto';
 import { auditEvent, Db } from '../core/db';
 import { Mailer } from '../core/mail';
-import { seedDemo } from './demo';
+import { retireDemo, seedDemo } from './demo';
 import { loadReference } from './reference';
 
 const say = (s: string) => process.stdout.write(`${s}\n`);
@@ -32,9 +32,10 @@ async function main() {
       const db = app.get(Db);
       const email = arg?.trim().toLowerCase();
       if (command === 'demo') return say(await seedDemo(app));
+      if (command === 'retirer-demo') return say(await retireDemo(app));
       if (!email?.includes('@'))
         throw new Error(
-          'Usage : main.js super-admin <e-mail> [Nom complet] | reinitialiser-2fa <e-mail> | changer-email <ancien> <nouveau> | tester-email <e-mail> | referentiel | demo',
+          'Usage : main.js super-admin <e-mail> [Nom complet] | reinitialiser-2fa <e-mail> | changer-email <ancien> <nouveau> | tester-email <e-mail> | referentiel | demo | retirer-demo',
         );
       if (command === 'super-admin') {
         const password = temporaryPassword();

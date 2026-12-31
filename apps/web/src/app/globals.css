@@ -5,6 +5,8 @@
   --font-sans: 'Poppins', system-ui, sans-serif;
   --color-canard: #0f5e6b;
   --color-canard-fonce: #0a434d;
+  --color-canard-nuit: #06303a;
+  --color-canard-vif: #2b93a3;
   --color-canard-clair: #e6f0f2;
   --color-moutarde: #d4a017;
   --color-encre: #26343a;
@@ -12,8 +14,12 @@
   --color-trait: #dde4e6;
   --color-fond: #f4f6f7;
   --color-alerte: #b3261e;
+  --ressort: cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     background: var(--color-fond);
     color: var(--color-encre);
@@ -28,30 +34,364 @@
     outline: 2px solid var(--color-canard);
     outline-offset: 2px;
   }
+  .scene :focus-visible {
+    outline-color: white;
+  }
   @media (prefers-reduced-motion: reduce) {
-    * {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
       transition: none !important;
       animation: none !important;
     }
   }
 }
 @layer components {
+  /* Scène : fond canard profond sur lequel se posent les surfaces en verre. */
+  .scene {
+    @apply relative isolate;
+    overflow: clip;
+    background: linear-gradient(160deg, var(--color-canard-nuit), var(--color-canard) 130%);
+  }
+  .lueurs {
+    @apply pointer-events-none absolute inset-0 -z-10 overflow-hidden;
+  }
+  .lueurs i {
+    @apply absolute aspect-square rounded-full;
+    background: radial-gradient(closest-side, var(--lueur), transparent);
+    animation: derive 24s ease-in-out infinite alternate;
+  }
+  .lueurs i:nth-child(1) {
+    --lueur: rgb(43 147 163 / 0.75);
+    width: max(60vw, 34rem);
+    top: -25%;
+    right: -12%;
+  }
+  .lueurs i:nth-child(2) {
+    --lueur: rgb(120 190 200 / 0.38);
+    width: max(42vw, 26rem);
+    bottom: -30%;
+    left: 28%;
+    animation-duration: 31s;
+    animation-direction: alternate-reverse;
+  }
+  .lueurs i:nth-child(3) {
+    --lueur: rgb(15 94 107 / 0.95);
+    width: max(48vw, 28rem);
+    top: 20%;
+    left: -22%;
+    animation-duration: 37s;
+  }
+  .verre {
+    border: 1px solid rgb(255 255 255 / 0.24);
+    background: linear-gradient(140deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 24px 60px -24px rgb(3 24 30 / 0.65);
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
+  .verre-clair {
+    border: 1px solid rgb(255 255 255 / 0.9);
+    background: linear-gradient(140deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.86));
+    box-shadow:
+      0 1px 2px rgb(6 48 58 / 0.06),
+      0 24px 60px -28px rgb(6 48 58 / 0.4);
+    backdrop-filter: blur(18px);
+  }
+  /* Écrans de travail : même effet, sans flou calculé derrière les longs tableaux. */
+  .surface {
+    border: 1px solid rgb(255 255 255 / 0.95);
+    background: rgb(255 255 255 / 0.82);
+    box-shadow:
+      0 0 0 1px rgb(6 48 58 / 0.05),
+      0 1px 2px rgb(6 48 58 / 0.05),
+      0 14px 34px -24px rgb(6 48 58 / 0.35);
+  }
+  .atelier {
+    background:
+      radial-gradient(60rem 36rem at 100% -8%, rgb(43 147 163 / 0.2), transparent 70%),
+      radial-gradient(48rem 34rem at 30% 108%, rgb(15 94 107 / 0.13), transparent 70%),
+      var(--color-fond);
+    background-attachment: fixed;
+  }
+  .verre-menu {
+    border: 1px solid rgb(255 255 255 / 0.8);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.72), rgb(230 240 242 / 0.55));
+    box-shadow:
+      inset 0 1px 0 white,
+      0 24px 60px -24px rgb(15 94 107 / 0.42);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+  .barre {
+    border-bottom: 1px solid rgb(255 255 255 / 0.8);
+    background: rgb(244 246 247 / 0.72);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  .flottant {
+    @apply rounded-xl border border-white bg-white;
+    box-shadow:
+      0 0 0 1px rgb(6 48 58 / 0.07),
+      0 24px 50px -20px rgb(6 48 58 / 0.45);
+    animation: entree-courte 0.18s ease-out;
+  }
+  .pastille {
+    background: linear-gradient(135deg, #1b7a8a, var(--color-canard));
+    box-shadow: 0 10px 22px -10px rgb(15 94 107 / 0.75);
+  }
+  /* Lumière qui suit la souris sur une surface en verre. */
+  .eclaire {
+    @apply relative;
+  }
+  .eclaire::before {
+    content: '';
+    @apply pointer-events-none absolute inset-0 opacity-0;
+    border-radius: inherit;
+    background: radial-gradient(
+      15rem circle at var(--lx, 50%) var(--ly, 0%),
+      rgb(43 147 163 / 0.24),
+      transparent 70%
+    );
+    transition: opacity 0.35s;
+  }
+  .eclaire:hover::before {
+    opacity: 1;
+  }
+  .bouton-clair {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white font-semibold text-canard-fonce;
+    transition:
+      transform 0.25s var(--ressort),
+      box-shadow 0.25s;
+  }
+  .bouton-clair:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -10px rgb(3 24 30 / 0.7);
+  }
+  .bouton-clair:active {
+    transform: scale(0.98);
+  }
+  .bouton-verre {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/45 bg-white/10 px-6 font-medium transition-colors hover:bg-white/20;
+  }
+  .souligne {
+    background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.3s;
+  }
+  .souligne:hover {
+    background-size: 100% 1px;
+  }
+  .role {
+    transition: padding-left 0.35s var(--ressort);
+  }
+  .role:hover {
+    padding-left: 0.75rem;
+  }
+  .incline {
+    transform: rotateY(calc(var(--x, 0) * 7deg)) rotateX(calc(var(--y, 0) * -5deg));
+    transition: transform 0.35s ease-out;
+  }
+
+  .entree {
+    animation: entree 0.7s var(--ressort) backwards;
+  }
+  .entree-courte {
+    animation: entree-courte 0.28s ease-out backwards;
+  }
+  .tampon {
+    animation: tampon 0.45s var(--ressort);
+  }
+  .ligne {
+    animation: ligne 0.45s ease-out;
+  }
+  .jauge {
+    transform-origin: left;
+    animation: jauge 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .colonne {
+    transform-origin: bottom;
+    animation: colonne 0.6s var(--ressort) backwards;
+  }
+  .anneau {
+    animation: anneau 0.7s var(--ressort) backwards;
+  }
+  .attente {
+    background: linear-gradient(90deg, #e4ebed 25%, #f6f9f9 50%, #e4ebed 75%) 0 0 / 200% 100%;
+    animation: attente 1.3s linear infinite;
+  }
+  dialog[open] {
+    animation: entree-courte 0.25s var(--ressort);
+  }
+  dialog[open]::backdrop {
+    backdrop-filter: blur(5px);
+    animation: voile 0.25s;
+  }
+  /* Révélation au défilement : le contenu reste visible sur les navigateurs qui ne la connaissent pas. */
+  @supports (animation-timeline: view()) {
+    .revele {
+      animation: revele linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 70%;
+    }
+  }
+  @media (max-width: 767px) {
+    .lueurs i {
+      animation: none;
+    }
+  }
+
+  /* Écrans de connexion : champs et boutons plus grands, sur fond blanc. */
+  .connexion {
+    box-shadow:
+      0 0 0 1px var(--color-trait),
+      0 30px 70px -34px rgb(6 48 58 / 0.35);
+  }
+  .connexion .champ {
+    @apply min-h-12 rounded-xl px-4 text-[0.95rem];
+  }
+  .connexion [type='submit'] {
+    @apply min-h-12 w-full rounded-xl text-[0.95rem];
+    background: linear-gradient(100deg, #1f7d8c, var(--color-canard) 70%);
+    box-shadow: 0 14px 26px -14px rgb(15 94 107 / 0.8);
+  }
+  .connexion [type='submit']:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+  .case {
+    @apply flex h-14 items-center justify-center rounded-xl border-[1.5px] bg-white text-2xl text-canard-fonce sm:h-16;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  :focus + div > .case[data-active] {
+    border-color: var(--color-canard) !important;
+    box-shadow: 0 0 0 4px rgb(15 94 107 / 0.14);
+  }
+  .chiffre {
+    animation: chiffre 0.28s var(--ressort);
+  }
+  .refus {
+    animation: refus 0.4s ease-out;
+  }
+  .profil {
+    transition:
+      transform 0.25s var(--ressort),
+      border-color 0.2s,
+      box-shadow 0.25s;
+  }
+  .profil:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--color-canard);
+    box-shadow: 0 16px 30px -20px rgb(6 48 58 / 0.55);
+  }
+  .flotte {
+    animation: flotte 6s ease-in-out infinite;
+  }
+
   .champ {
-    @apply w-full rounded-md border border-trait bg-white px-2.5 py-1.5 outline-none focus:border-canard disabled:bg-fond disabled:text-gris;
+    @apply w-full rounded-md border border-trait bg-white px-2.5 py-1.5 outline-none transition-shadow focus:border-canard focus:ring-4 focus:ring-canard/10 disabled:bg-fond disabled:text-gris;
   }
   .tableau {
     @apply w-full border-collapse;
   }
   .tableau th {
-    @apply border-b border-trait bg-fond px-3 py-2 text-left text-xs font-medium text-gris;
+    @apply border-b border-trait bg-canard-clair/50 px-3 py-2 text-left text-xs font-medium text-gris;
   }
   .tableau td {
     @apply border-b border-trait px-3 py-2 align-top;
+  }
+  .tableau tbody tr {
+    transition: background-color 0.15s;
   }
   .tableau tbody tr:hover {
     @apply bg-canard-clair/40;
   }
   .tableau .n {
     @apply text-right tabular-nums whitespace-nowrap;
+  }
+}
+@keyframes derive {
+  to {
+    transform: translate(9%, 7%) scale(1.14);
+  }
+}
+@keyframes entree {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes entree-courte {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes revele {
+  from {
+    opacity: 0.15;
+    transform: translateY(26px);
+  }
+}
+@keyframes tampon {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-18deg);
+  }
+}
+@keyframes ligne {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+@keyframes jauge {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes colonne {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes anneau {
+  from {
+    opacity: 0;
+    transform: rotate(-200deg) scale(0.85);
+  }
+}
+@keyframes attente {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes chiffre {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(6px);
+  }
+}
+@keyframes refus {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+@keyframes flotte {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes voile {
+  from {
+    opacity: 0;
   }
 }

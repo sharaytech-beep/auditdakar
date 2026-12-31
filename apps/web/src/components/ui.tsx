@@ -1,5 +1,5 @@
 'use client';
-import { X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -7,6 +7,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type FormEvent,
+  type InputHTMLAttributes,
   type ReactNode,
 } from 'react';
 import { ApiError } from '@/lib/api';
@@ -42,7 +43,7 @@ export function Toasts() {
         <div
           key={t.id}
           role={t.bad ? 'alert' : 'status'}
-          className={`rounded-md px-4 py-3 text-white shadow-lg ${t.bad ? 'bg-alerte' : 'bg-canard-fonce'}`}
+          className={`ligne rounded-xl px-4 py-3 text-white shadow-xl backdrop-blur-md ${t.bad ? 'bg-alerte/95' : 'bg-canard-fonce/90'}`}
         >
           {t.text}
         </div>
@@ -73,7 +74,8 @@ export function useAction() {
 // --- Éléments
 type Kind = 'plein' | 'trait' | 'danger' | 'lien';
 const KINDS: Record<Kind, string> = {
-  plein: 'bg-canard text-white hover:bg-canard-fonce px-3.5 py-2',
+  plein:
+    'bg-canard text-white shadow-sm shadow-canard-nuit/25 hover:bg-canard-fonce hover:shadow-md px-3.5 py-2',
   trait:
     'border border-trait bg-white text-encre hover:border-canard hover:text-canard px-3.5 py-2',
   danger:
@@ -88,7 +90,7 @@ export const Button = ({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:opacity-50 ${KINDS[kind]} ${className}`}
+    className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all active:scale-[0.97] disabled:opacity-50 ${KINDS[kind]} ${className}`}
     {...p}
   />
 );
@@ -103,7 +105,7 @@ export const Card = ({
   children: ReactNode;
   flush?: boolean;
 }) => (
-  <section className="rounded-lg border border-trait bg-white">
+  <section className="surface overflow-hidden rounded-xl">
     {title && (
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-trait px-4 py-2.5">
         <h2 className="font-semibold text-canard-fonce">{title}</h2>
@@ -124,7 +126,7 @@ export const PageTitle = ({
 }) => (
   <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h1 className="text-xl font-semibold text-canard-fonce">{title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-canard-fonce">{title}</h1>
       {subtitle && <p className="mt-0.5 text-gris">{subtitle}</p>}
     </div>
     <div className="flex flex-wrap gap-2">{children}</div>
@@ -160,7 +162,7 @@ export const Progress = ({ value }: { value: number }) => (
       aria-label="Avancement"
       className="h-1.5 w-20 overflow-hidden rounded bg-trait"
     >
-      <span className="block h-full bg-canard" style={{ width: `${value}%` }} />
+      <span className="jauge block h-full rounded bg-canard" style={{ width: `${value}%` }} />
     </span>
     <span className="w-9 text-xs text-gris tabular-nums">{value} %</span>
   </span>
@@ -188,9 +190,12 @@ export function State({
     );
   if (data === undefined)
     return (
-      <p role="status" className="p-8 text-center text-gris">
-        Chargement…
-      </p>
+      <div role="status" className="space-y-3">
+        <span className="sr-only">Chargement…</span>
+        <div className="attente h-8 w-56 rounded-lg" />
+        <div className="attente h-24 rounded-xl" />
+        <div className="attente h-56 rounded-xl" />
+      </div>
     );
   return <>{children}</>;
 }
@@ -217,7 +222,7 @@ export function Dialog({
         onClose();
       }}
       aria-label={title}
-      className={`m-auto max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg bg-white p-0 shadow-xl backdrop:bg-canard-fonce/40 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
+      className={`m-auto max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-canard-nuit/45 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
     >
       <header className="flex items-center justify-between border-b border-trait px-5 py-3">
         <h2 className="text-base font-semibold text-canard-fonce">{title}</h2>
@@ -256,6 +261,24 @@ export interface FieldDef {
   max?: number;
 }
 export type Values = Record<string, string | boolean>;
+/** Champ simple ; un mot de passe peut être affiché le temps de le relire. */
+function Input(p: InputHTMLAttributes<HTMLInputElement>) {
+  const [shown, setShown] = useState(false);
+  if (p.type !== 'password') return <input {...p} />;
+  return (
+    <span className="relative block">
+      <input {...p} type={shown ? 'text' : 'password'} className={`${p.className} pr-11`} />
+      <button
+        type="button"
+        aria-label={shown ? 'Masquer la saisie' : 'Afficher la saisie'}
+        onClick={() => setShown(!shown)}
+        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-gris hover:text-canard"
+      >
+        {shown ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+      </button>
+    </span>
+  );
+}
 /** Formulaire décrit par ses champs. Les montants se saisissent avec ou sans espaces et partent en texte. */
 export function Form({
   fields,
@@ -326,7 +349,7 @@ export function Form({
             ) : f.type === 'textarea' ? (
               <textarea {...common} rows={4} defaultValue={String(v ?? '')} />
             ) : (
-              <input
+              <Input
                 {...common}
                 type={f.type === 'amount' ? 'text' : (f.type ?? 'text')}
                 inputMode={f.type === 'amount' ? 'numeric' : undefined}
