@@ -99,10 +99,11 @@ jobs:
           docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml up -d --wait --wait-timeout 600 nginx 2>&1 | tee /tmp/audit/installation.log
       - name: Parcours complet avec les vrais services
         run: |
+          set -o pipefail
           PW="$(docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml exec -T api node dist/cli/main.js demo | sed -n 's/.*fois) : //p')"
           echo "::add-mask::$PW"; echo "PW=$PW" >> "$GITHUB_ENV"
           sleep 5
-          node tests/fumee/parcours.mjs https://localhost "$PW"
+          node tests/fumee/parcours.mjs https://localhost "$PW" 2>&1 | tee /tmp/audit/parcours.log
       - name: En-têtes et ports
         run: |
           curl -sSkI https://localhost/connexion | tee /tmp/entetes
@@ -111,6 +112,8 @@ jobs:
           for p in 4000 3000 5432 6379 9000; do ! (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null || { echo "Port $p ouvert"; exit 1; }; done
       - name: Sauvegarde, perte totale, restauration
         run: |
+          set -o pipefail
+          exec > >(tee /tmp/audit/restauration.log) 2>&1
           bash infra/production/sauvegarde.sh
           docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml exec -T db psql -q -U postgres -d audit -c 'DROP SCHEMA public CASCADE'
           CONFIRMER=RESTAURER bash infra/production/restauration.sh "$(ls -1d "$SAUVEGARDES"/quotidiennes/* | tail -1)"
@@ -125,9 +128,12 @@ jobs:
           # Résumé visible dans les annotations ; les valeurs secrètes de cette installation jetable sont masquées.
           resume() { sed -E 's#(://[^:]*:)[^@]+@#\1***@#g' | tail -c 3500 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g'; }
           echo "::error title=Installation::$(tail -20 /tmp/audit/installation.log | resume)"
+          for f in parcours restauration; do
+            [ ! -f "/tmp/audit/$f.log" ] || echo "::error title=$f::$(tail -40 "/tmp/audit/$f.log" | resume)"
+          done
           echo "::error title=Services::$(dc ps -a --format '{{.Service}} {{.State}} {{.ExitCode}} {{.Health}}' | resume)"
-          for s in migrate minio-init api db nginx clamav; do
-            echo "::error title=$s::$(dc logs --no-log-prefix --tail 15 "$s" 2>&1 | resume)"
+          for s in migrate minio-init api nginx clamav; do
+            echo "::error title=$s::$(dc logs --no-log-prefix --tail 200 "$s" 2>&1 | grep -v 'RouterExplorer\|RoutesResolver\|InstanceLoader' | tail -15 | resume)"
           done
 
   # Activé quand le serveur est prêt : variable de dépôt DEPLOY_ENABLED = true
