@@ -18,7 +18,7 @@ export const TOPICS: Topic[] = [
     answer:
       "Elle réunit toute la mission d'audit au même endroit : mandat, balances, feuilles de travail par cycle, pièces, notes de revue, visas, synthèse et clôture, selon le SYSCOHADA révisé.",
     words: 'sert servir fonctionnalite plateforme logiciel application syscohada ohada audit',
-    link: { href: '#parcours', label: 'Suivre une mission' },
+    link: { href: '#parcours', label: 'Voir la balance' },
   },
   {
     question: 'Puis-je essayer avant ?',
@@ -40,14 +40,14 @@ export const TOPICS: Topic[] = [
     answer:
       "Auditeur, chef de mission, puis associé signent dans cet ordre. Le dernier visa verrouille la feuille. La rouvrir demande une personne habilitée et un motif, qui reste dans la piste d'audit.",
     words: 'visa viser signer signature valider validation verrouiller rouvrir revue circuit',
-    link: { href: '#visa', label: 'Essayer un visa' },
+    link: { href: '#visa', label: 'Voir les visas' },
   },
   {
     question: 'Quels fichiers de balance importer ?',
     answer:
       "Des balances générales Excel ou CSV, pour l'exercice et le précédent. Les colonnes sont reconnues et l'équilibre débit et crédit est contrôlé avant l'import.",
     words: 'balance importer import excel csv fichier sage compte colonne',
-    link: { href: '#parcours', label: 'Voir les étapes' },
+    link: { href: '#parcours', label: 'Voir la balance' },
   },
   {
     question: 'Où sont hébergées les données ?',

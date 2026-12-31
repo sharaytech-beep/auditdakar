@@ -1,13 +1,16 @@
 import { ArrowRight, FileLock2, KeyRound, Link2, Split } from 'lucide-react';
 import type { Metadata } from 'next';
+import Image, { type StaticImageData } from 'next/image';
 import Link from 'next/link';
+import balance from '@/assets/accueil-balance.webp';
+import piste from '@/assets/accueil-piste.webp';
+import tableau from '@/assets/accueil-tableau.webp';
+import telephone from '@/assets/accueil-telephone.webp';
+import visas from '@/assets/accueil-visas.webp';
 import { DemoLink } from '@/components/demo';
-import { Figures } from '@/components/figures';
 import { HelpDock } from '@/components/help-dock';
-import { Journey } from '@/components/journey';
 import { Logo } from '@/components/logo';
 import { RoleView } from '@/components/role-view';
-import { VisaDemo } from '@/components/visa-demo';
 
 export const metadata: Metadata = {
   title: { absolute: "Plateforme d'audit et de commissariat aux comptes" },
@@ -38,13 +41,22 @@ const SAFETY = [
   },
 ];
 
-const TRAIL = [
-  ['09:12', 'Ibrahima a visé la feuille Trésorerie', '7c1e'],
-  ['10:05', 'Fatou a ouvert une note de revue', 'e2b7'],
-  ['10:31', 'Ibrahima a joint le relevé bancaire', '51d9'],
-  ['10:40', 'Fatou a visé la feuille Trésorerie', 'a94f'],
-  ['11:05', 'Moussa a visé, la feuille est verrouillée', '3d08'],
-];
+/** Vrai écran de la démonstration (données fictives). Sur téléphone il garde une taille lisible et se coupe à droite. */
+const Screen = ({
+  src,
+  alt,
+  className = '',
+}: {
+  src: StaticImageData;
+  alt: string;
+  className?: string;
+}) => (
+  <div className={`feuille overflow-hidden !rounded-xl ${className}`}>
+    <Image src={src} alt={alt} unoptimized className="w-[40rem] max-w-none sm:w-full" />
+  </div>
+);
+const H2 =
+  'text-3xl leading-[1.14] font-semibold tracking-[-0.02em] text-balance text-canard-fonce sm:text-[2.6rem]';
 
 export default function Home() {
   return (
@@ -62,7 +74,7 @@ export default function Home() {
             className="hidden gap-8 text-sm font-medium whitespace-nowrap lg:flex"
           >
             {[
-              ['#parcours', 'Une mission'],
+              ['#parcours', 'La balance'],
               ['#visa', 'Les visas'],
               ['#securite', 'Confidentialité'],
               ['#roles', 'Votre équipe'],
@@ -79,27 +91,19 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="aurore relative overflow-hidden">
-          <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-5 pt-32 pb-20 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8 lg:pt-28 lg:pb-12">
-            <div>
-              <h1 className="text-[min(2.3rem,9.2vw)] sm:text-[clamp(2.3rem,4vw,3.6rem)] leading-[1.06] font-semibold tracking-[-0.025em] text-canard-fonce">
-                {['Vos dossiers', "d'audit, du mandat", 'au rapport'].map((l, i) => (
-                  <span key={l} className="block overflow-hidden pb-[0.12em]">
-                    <span
-                      className="monte block sm:whitespace-nowrap"
-                      style={{ animationDelay: `${i * 110}ms` }}
-                    >
-                      {l}{' '}
-                    </span>
-                  </span>
-                ))}
+        <section className="relative overflow-hidden">
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[34%] bg-canard-clair" />
+          <div className="relative mx-auto max-w-[1280px] px-5 pt-28 lg:px-8 lg:pt-36">
+            <div className="grid items-end gap-6 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
+              <h1 className="text-[min(2.5rem,10vw)] leading-[1.08] font-semibold tracking-[-0.025em] text-balance text-canard-fonce sm:text-[clamp(2.6rem,4.5vw,3.9rem)]">
+                Toutes vos missions d&apos;audit, sur un seul écran
               </h1>
-              <div className="entree [animation-delay:350ms]">
-                <p className="mt-5 max-w-[33rem] text-lg leading-relaxed text-gris">
+              <div>
+                <p className="max-w-[32rem] text-lg leading-relaxed text-gris">
                   La plateforme des cabinets d&apos;expertise comptable et de commissariat aux
                   comptes de l&apos;espace OHADA, selon le SYSCOHADA révisé.
                 </p>
-                <div className="mt-9 flex flex-wrap gap-3">
+                <div className="mt-6 flex flex-wrap gap-3">
                   <Link href="/connexion" className="bouton-plein">
                     Ouvrir mes dossiers <ArrowRight size={18} aria-hidden />
                   </Link>
@@ -107,78 +111,80 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <Figures />
+            <div className="entree relative mt-10 pb-14 lg:mt-14 lg:pb-20">
+              <div className="ecran hidden overflow-hidden rounded-2xl bg-white sm:block">
+                <Image
+                  src={tableau}
+                  alt="Tableau de bord : feuilles à viser, échéances et avancement de chaque mission"
+                  unoptimized
+                  priority
+                />
+              </div>
+              <div className="ecran mx-auto w-[17rem] overflow-hidden rounded-[2.2rem] border-[7px] border-canard-nuit bg-white sm:absolute sm:left-0 sm:bottom-6 sm:w-[21%] sm:max-w-[15rem] sm:rounded-[1.9rem] lg:-left-3 lg:bottom-8">
+                <Image
+                  src={telephone}
+                  alt="Le même tableau de bord sur téléphone"
+                  unoptimized
+                  priority
+                />
+              </div>
+            </div>
           </div>
         </section>
 
-        <section id="parcours" className="scroll-mt-8 px-5 py-20 lg:px-8 lg:py-28">
-          <div className="mx-auto max-w-[1216px]">
-            <h2 className="revele max-w-3xl text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
-              Une mission entière, sans changer d&apos;outil
-            </h2>
-            <Journey />
-          </div>
-        </section>
-
-        <section id="visa" className="bureau-droit scroll-mt-16 overflow-hidden">
-          <div className="mx-auto grid max-w-[1280px] items-center gap-14 px-5 py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-20 lg:px-8 lg:py-32">
-            <div className="revele">
-              <h2 className="max-w-lg text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
-                Posez le dernier visa, la feuille se verrouille
-              </h2>
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-gris">
-                Essayez : chaque niveau signe à son tour. Ensuite, seule une personne habilitée peut
-                rouvrir la feuille, avec un motif qui reste dans la piste d&apos;audit.
+        <div className="mx-auto max-w-[1280px] space-y-20 px-5 py-20 lg:space-y-32 lg:px-8 lg:py-32">
+          <section
+            id="parcours"
+            className="grid scroll-mt-28 items-center gap-9 lg:grid-cols-[1fr_1.6fr] lg:gap-20"
+          >
+            <div>
+              <h2 className={H2}>La balance remplit les feuilles</h2>
+              <p className="mt-5 text-lg leading-relaxed text-gris">
+                Importez votre balance Excel ou CSV. Les comptes se rangent par cycle, l&apos;écart
+                avec l&apos;exercice précédent est calculé, et les variations importantes sont
+                signalées.
               </p>
             </div>
-            <div className="mx-auto w-full max-w-[35rem] lg:-rotate-1">
-              <VisaDemo />
+            <Screen
+              src={balance}
+              alt="Feuilles maîtresses : comptes, exercices N et N-1, écart en montant et en pourcentage"
+              className="revele"
+            />
+          </section>
+          <section
+            id="visa"
+            className="grid scroll-mt-28 items-center gap-9 lg:grid-cols-[1.6fr_1fr] lg:gap-20"
+          >
+            <Screen
+              src={visas}
+              alt="Feuille de travail : visas de l'auditeur et du chef de mission posés, visa de l'associé attendu"
+              className="revele order-last lg:order-none"
+            />
+            <div>
+              <h2 className={H2}>Chaque visa est à sa place</h2>
+              <p className="mt-5 text-lg leading-relaxed text-gris">
+                Auditeur, chef de mission, associé : chacun signe à son tour. Après le dernier visa,
+                la feuille est verrouillée. La rouvrir demande une personne habilitée et un motif.
+              </p>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         <section
           id="securite"
           className="scroll-mt-16 bg-canard-clair/60 px-5 py-20 lg:px-8 lg:py-28"
         >
           <div className="mx-auto max-w-[1216px]">
-            <h2 className="revele max-w-3xl text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
-              Le secret professionnel, tenu par la technique
-            </h2>
-            <div className="mt-12 grid gap-14 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
-              <figure className="lg:sticky lg:top-28 lg:self-start">
-                <ol className="feuille px-6 py-3 text-sm sm:px-8 sm:py-5">
-                  {TRAIL.map(([time, text, mark], i) => (
-                    <li key={mark} className="relative flex gap-4 py-3.5">
-                      {i < TRAIL.length - 1 && (
-                        <span
-                          aria-hidden
-                          className="trace absolute top-8 -bottom-2 left-[5px] w-0.5 bg-canard/40"
-                        />
-                      )}
-                      <span
-                        aria-hidden
-                        className={`mt-1 size-3 flex-none rounded-full ${i === TRAIL.length - 1 ? 'bg-moutarde' : 'bg-canard'}`}
-                      />
-                      <span className="flex-1">
-                        <span className="block">{text}</span>
-                        <span className="text-xs text-gris tabular-nums">
-                          {time}, empreinte {mark}…
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-                <figcaption className="mt-4 text-sm text-gris">
-                  Extrait fictif de la piste d&apos;audit : chaque ligne est liée à la précédente.
-                </figcaption>
-              </figure>
-              <ul>
+            <h2 className={`${H2} max-w-3xl`}>Le secret professionnel, tenu par la technique</h2>
+            <Screen
+              src={piste}
+              alt="Piste d'audit : numéro, date, utilisateur et action de chaque opération"
+              className="revele mt-10 max-h-[26rem]"
+            />
+            <div className="mt-14">
+              <ul className="grid gap-x-16 gap-y-10 md:grid-cols-2">
                 {SAFETY.map(({ icon: Icon, title, text }) => (
-                  <li
-                    key={title}
-                    className="revele flex gap-5 border-t border-canard/15 py-7 first:border-0 first:pt-0"
-                  >
+                  <li key={title} className="flex gap-5">
                     <Icon
                       size={26}
                       strokeWidth={1.7}
@@ -198,9 +204,7 @@ export default function Home() {
 
         <section id="roles" className="scroll-mt-20 overflow-x-clip px-5 py-20 lg:px-8 lg:py-28">
           <div className="mx-auto max-w-[1216px]">
-            <h2 className="revele max-w-3xl text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
-              Chacun voit ce dont il a besoin, rien de plus
-            </h2>
+            <h2 className={`${H2} max-w-3xl`}>Chacun voit ce dont il a besoin, rien de plus</h2>
             <RoleView />
           </div>
         </section>

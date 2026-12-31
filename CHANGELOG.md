@@ -4,6 +4,7 @@
 
 ### Ajouté
 
+- 2026-12-31 : page d'accueil refaite autour des vrais écrans de l'application, sans animation de chiffres.
 - 2026-12-31 : tableau de bord refait : feuilles qui attendent votre visa, carte des missions par cycle, prochaines échéances, équipe (D28).
 - 2026-12-31 : page d'accueil : dossier vu par chaque rôle, assistant et bouton WhatsApp (D29).
 - 2026-12-31 : commande `mot-de-passe <e-mail>` pour redonner un accès à un compte depuis le serveur.
