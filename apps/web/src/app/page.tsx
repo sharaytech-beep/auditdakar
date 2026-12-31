@@ -2,6 +2,7 @@ import { ArrowRight, FileLock2, KeyRound, Link2, Split } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DemoLink } from '@/components/demo';
+import { Figures } from '@/components/figures';
 import { Journey } from '@/components/journey';
 import { Logo } from '@/components/logo';
 import { VisaDemo } from '@/components/visa-demo';
@@ -53,17 +54,21 @@ const TRAIL = [
 export default function Home() {
   return (
     <div className="bg-white text-base">
-      <header className="sticky top-0 z-20 border-b border-trait/70 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex h-[4.25rem] max-w-[1280px] items-center justify-between gap-4 px-5 lg:px-8">
+      <header className="fixed inset-x-0 top-3 z-30 px-3">
+        <div className="barre-flottante mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 rounded-2xl pr-3 pl-4 lg:pl-5">
           <Link href="/" className="flex items-center gap-3 font-semibold text-canard-fonce">
             <Logo className="size-9" />
             <span>
               Plateforme <span className="hidden sm:inline">d&apos;audit</span>
             </span>
           </Link>
-          <nav aria-label="Sections" className="hidden gap-8 text-sm font-medium md:flex">
+          <nav
+            aria-label="Sections"
+            className="hidden gap-8 text-sm font-medium whitespace-nowrap lg:flex"
+          >
             {[
               ['#parcours', 'Une mission'],
+              ['#visa', 'Les visas'],
               ['#securite', 'Confidentialité'],
               ['#roles', 'Votre équipe'],
             ].map(([href, l]) => (
@@ -79,35 +84,61 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="bureau-droit overflow-hidden">
-          <div className="mx-auto grid max-w-[1280px] items-center gap-14 px-5 pt-12 pb-20 lg:min-h-[calc(100dvh-4.25rem)] lg:grid-cols-[1fr_1.02fr] lg:gap-20 lg:px-8 lg:pt-6">
-            <div className="entree">
-              <h1 className="text-[clamp(2.15rem,4vw,3.5rem)] leading-[1.06] font-semibold tracking-[-0.025em] text-balance text-canard-fonce">
-                Vos dossiers d&apos;audit, du mandat au rapport
+        <section className="aurore relative overflow-hidden">
+          <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-5 pt-32 pb-20 lg:min-h-dvh lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8 lg:pt-28 lg:pb-12">
+            <div>
+              <h1 className="text-[min(2.3rem,9.2vw)] sm:text-[clamp(2.3rem,4vw,3.6rem)] leading-[1.06] font-semibold tracking-[-0.025em] text-canard-fonce">
+                {['Vos dossiers', "d'audit, du mandat", 'au rapport'].map((l, i) => (
+                  <span key={l} className="block overflow-hidden pb-[0.12em]">
+                    <span
+                      className="monte block sm:whitespace-nowrap"
+                      style={{ animationDelay: `${i * 110}ms` }}
+                    >
+                      {l}{' '}
+                    </span>
+                  </span>
+                ))}
               </h1>
-              <p className="mt-6 max-w-[33rem] text-lg leading-relaxed text-gris">
-                La plateforme des cabinets d&apos;expertise comptable et de commissariat aux comptes
-                de l&apos;espace OHADA, selon le SYSCOHADA révisé.
-              </p>
-              <div className="mt-9 flex flex-wrap gap-3">
-                <Link href="/connexion" className="bouton-plein">
-                  Ouvrir mes dossiers <ArrowRight size={18} aria-hidden />
-                </Link>
-                <DemoLink className="bouton-trait" />
+              <div className="entree [animation-delay:350ms]">
+                <p className="mt-5 max-w-[33rem] text-lg leading-relaxed text-gris">
+                  La plateforme des cabinets d&apos;expertise comptable et de commissariat aux
+                  comptes de l&apos;espace OHADA, selon le SYSCOHADA révisé.
+                </p>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <Link href="/connexion" className="bouton-plein">
+                    Ouvrir mes dossiers <ArrowRight size={18} aria-hidden />
+                  </Link>
+                  <DemoLink className="bouton-trait" />
+                </div>
               </div>
             </div>
-            <div className="entree mx-auto w-full max-w-[35rem] [animation-delay:120ms] lg:-rotate-1">
-              <VisaDemo />
-            </div>
+            <Figures />
           </div>
         </section>
 
-        <section id="parcours" className="scroll-mt-20 overflow-hidden px-5 py-20 lg:px-8 lg:py-28">
+        <section id="parcours" className="scroll-mt-8 px-5 py-20 lg:px-8 lg:py-28">
           <div className="mx-auto max-w-[1216px]">
             <h2 className="revele max-w-3xl text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
               Une mission entière, sans changer d&apos;outil
             </h2>
             <Journey />
+          </div>
+        </section>
+
+        <section id="visa" className="bureau-droit scroll-mt-16 overflow-hidden">
+          <div className="mx-auto grid max-w-[1280px] items-center gap-14 px-5 py-24 lg:grid-cols-[1fr_1.05fr] lg:gap-20 lg:px-8 lg:py-32">
+            <div className="revele">
+              <h2 className="max-w-lg text-3xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.6rem]">
+                Posez le dernier visa, la feuille se verrouille
+              </h2>
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-gris">
+                Essayez : chaque niveau signe à son tour. Ensuite, seule une personne habilitée peut
+                rouvrir la feuille, avec un motif qui reste dans la piste d&apos;audit.
+              </p>
+            </div>
+            <div className="mx-auto w-full max-w-[35rem] lg:-rotate-1">
+              <VisaDemo />
+            </div>
           </div>
         </section>
 
@@ -127,7 +158,7 @@ export default function Home() {
                       {i < TRAIL.length - 1 && (
                         <span
                           aria-hidden
-                          className="absolute top-8 -bottom-2 left-[5px] w-0.5 bg-canard/25"
+                          className="trace absolute top-8 -bottom-2 left-[5px] w-0.5 bg-canard/40"
                         />
                       )}
                       <span

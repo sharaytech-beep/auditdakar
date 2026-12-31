@@ -1,6 +1,6 @@
 'use client';
 import { Check, FileArchive, FileText, Lock, MessageSquare, Repeat2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 const Line = ({ children, end }: { children: ReactNode; end?: ReactNode }) => (
   <li className="flex items-center justify-between gap-3 border-b border-trait py-3 last:border-0">
@@ -117,47 +117,43 @@ const STEPS: { name: string; title: string; text: string; view: ReactNode }[] = 
   },
 ];
 
+/** Un classeur : les dossiers s'empilent au défilement, leurs onglets restent visibles. */
 export function Journey() {
-  const [at, setAt] = useState(1);
-  const step = STEPS[at]!;
+  const list = useRef<HTMLOListElement>(null);
+  const open = (i: number) => {
+    const el = list.current!;
+    const first = el.firstElementChild as HTMLElement;
+    const { position, top } = getComputedStyle(first);
+    if (position !== 'sticky') return el.children[i]!.scrollIntoView();
+    // Une fois collé en haut, un dossier ne dit plus où il était : sa place se calcule (hauteurs égales).
+    const step = first.offsetHeight + parseFloat(getComputedStyle(el).rowGap);
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(top) + i * step });
+  };
   return (
-    <div className="mt-10">
-      <div role="group" aria-label="Étapes d'une mission" className="grid grid-cols-5">
-        {STEPS.map((s, i) => (
+    <ol ref={list} className="mt-12 grid auto-rows-fr gap-16">
+      {STEPS.map((s, i) => (
+        <li key={s.name} className="dossier scroll-mt-24 pt-12">
           <button
-            key={s.name}
             type="button"
-            aria-pressed={i === at}
-            onClick={() => setAt(i)}
-            className="group relative pt-7 text-center text-[13px] sm:text-base"
+            onClick={() => open(i)}
+            style={{ left: `${i * 20}%` }}
+            className="onglet absolute top-0 z-10 h-[3.05rem] w-1/5 rounded-t-xl text-[13px] font-semibold text-canard-fonce sm:text-base"
           >
-            <span
-              aria-hidden
-              className={`absolute top-2 right-0 left-0 h-0.5 transition-colors duration-500 ${i <= at ? 'bg-canard' : 'bg-trait'}`}
-            />
-            <span
-              aria-hidden
-              className={`absolute top-2 left-1/2 size-4 -translate-x-1/2 -translate-y-[7px] rounded-full border-2 transition-all duration-500 ${i === at ? 'scale-125 border-canard bg-moutarde' : i < at ? 'border-canard bg-canard' : 'border-trait bg-white group-hover:border-canard'}`}
-            />
-            <span className={i === at ? 'font-semibold text-canard-fonce' : 'text-gris'}>
-              {s.name}
-            </span>
+            {s.name}
           </button>
-        ))}
-      </div>
-      <div
-        key={at}
-        aria-live="polite"
-        className="entree mt-10 grid items-center gap-8 lg:min-h-[21rem] lg:grid-cols-2 lg:gap-16"
-      >
-        <div>
-          <h3 className="text-2xl leading-tight font-semibold text-balance text-canard-fonce sm:text-3xl">
-            {step.title}
-          </h3>
-          <p className="mt-4 max-w-prose leading-relaxed text-gris">{step.text}</p>
-        </div>
-        <div className="feuille p-6 text-[15px] sm:p-8">{step.view}</div>
-      </div>
-    </div>
+          <div
+            className={`dossier-corps grid h-full items-center gap-8 p-6 sm:p-10 lg:grid-cols-2 lg:gap-16 lg:p-14 ${i ? 'rounded-tl-2xl' : ''} ${i < 4 ? 'rounded-tr-2xl' : ''}`}
+          >
+            <div>
+              <h3 className="text-2xl leading-tight font-semibold text-balance text-canard-fonce sm:text-[2.1rem]">
+                {s.title}
+              </h3>
+              <p className="mt-4 max-w-prose leading-relaxed text-gris">{s.text}</p>
+            </div>
+            <div className="feuille p-5 text-[15px] sm:p-8">{s.view}</div>
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -206,6 +206,68 @@
       repeating-linear-gradient(0deg, transparent 0 39px, rgb(15 94 107 / 0.07) 39px 40px),
       var(--color-canard-clair);
   }
+  /* Accueil : lueurs très claires sur du blanc, qui dérivent lentement. */
+  .aurore::before {
+    content: '';
+    @apply pointer-events-none absolute;
+    inset: -20%;
+    background:
+      radial-gradient(38rem 32rem at 78% 34%, rgb(43 147 163 / 0.2), transparent 70%),
+      radial-gradient(34rem 26rem at 12% 86%, rgb(15 94 107 / 0.13), transparent 70%),
+      radial-gradient(20rem 16rem at 62% 88%, rgb(212 160 23 / 0.09), transparent 70%);
+    animation: derive 22s ease-in-out infinite alternate;
+  }
+  .aurore > * {
+    @apply relative;
+  }
+  .barre-flottante {
+    border: 1px solid rgb(6 48 58 / 0.08);
+    background: rgb(255 255 255 / 0.82);
+    box-shadow: 0 18px 40px -26px rgb(6 48 58 / 0.45);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  .monte {
+    animation: monte 0.85s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .onglet,
+  .dossier-corps {
+    background: #eef5f6;
+    border: 1px solid rgb(15 94 107 / 0.16);
+  }
+  .onglet {
+    border-bottom: 0;
+    transition: color 0.2s;
+  }
+  .onglet:hover {
+    color: var(--color-canard-vif);
+  }
+  .dossier {
+    position: relative;
+  }
+  .dossier-corps {
+    @apply rounded-b-2xl;
+  }
+  .dossier:nth-child(even) > * {
+    background: #e2edef;
+  }
+  .dossier:last-child > * {
+    background: white;
+  }
+  /* Un dossier plus haut que l'écran serait recouvert avant d'être lu : il défile alors normalement. */
+  @media (min-height: 780px), (min-width: 1024px) and (min-height: 600px) {
+    .dossier {
+      position: sticky;
+      top: 6.5rem;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .trace {
+      transform-origin: top;
+      animation: trace linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 38%;
+    }
+  }
   .bureau-droit {
     background:
       linear-gradient(90deg, white 38%, transparent 62%),
@@ -286,6 +348,21 @@
   }
   .tableau .n {
     @apply text-right tabular-nums whitespace-nowrap;
+  }
+}
+@keyframes derive {
+  to {
+    transform: translate(3%, -3%) scale(1.06);
+  }
+}
+@keyframes monte {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes trace {
+  from {
+    transform: scaleY(0);
   }
 }
 @keyframes entree {
