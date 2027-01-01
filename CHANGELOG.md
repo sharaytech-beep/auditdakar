@@ -4,6 +4,11 @@
 
 ### Ajouté
 
+- 2027-01-01 : inscription libre des cabinets, avec confirmation par e-mail (D30).
+- 2027-01-01 : suppression d'une feuille de travail, avec motif et trace (D31).
+- 2027-01-01 : trames d'audit propres au cabinet (D32).
+- 2027-01-01 : plan comptable SYSCOHADA révisé complet, 1 351 comptes relevés dans le Journal officiel (D33).
+- 2027-01-01 : menu latéral éclaté par fonction ; pages « Report N vers N+1 » et « Trames d'audit » séparées (D34).
 - 2026-12-31 : page d'accueil refaite autour des vrais écrans de l'application, sans animation de chiffres.
 - 2026-12-31 : tableau de bord refait : feuilles qui attendent votre visa, carte des missions par cycle, prochaines échéances, équipe (D28).
 - 2026-12-31 : page d'accueil : dossier vu par chaque rôle, assistant et bouton WhatsApp (D29).

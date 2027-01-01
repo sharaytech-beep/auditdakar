@@ -3,10 +3,12 @@ import { ApiTags } from '@nestjs/swagger';
 import {
   acceptInvitationSchema,
   changePasswordSchema,
+  confirmSignupSchema,
   demoEntrySchema,
   loginSchema,
   secondFactorSchema,
   selectCabinetSchema,
+  signupSchema,
   totpConfirmSchema,
 } from '@audit/shared';
 import type { Response } from 'express';
@@ -47,6 +49,7 @@ export class AuthController {
   options() {
     const { DEMO_MODE, DEMO_URL } = config();
     return {
+      signup: this.auth.signupOpen(),
       demo: DEMO_MODE,
       demoUrl: DEMO_URL ?? null,
       profiles: DEMO_MODE ? demoProfiles() : [],
@@ -131,6 +134,23 @@ export class AuthController {
   @DocBody(acceptInvitationSchema)
   accept(@ZBody(acceptInvitationSchema) b: z.infer<typeof acceptInvitationSchema>) {
     return this.auth.acceptInvitation(b);
+  }
+  /** Réponse identique que l'adresse soit déjà connue ou non. */
+  @Post('signup')
+  @HttpCode(204)
+  @Public()
+  @RateLimit(5)
+  @DocBody(signupSchema)
+  signup(@ZBody(signupSchema) b: z.infer<typeof signupSchema>) {
+    return this.auth.signup(b);
+  }
+  @Post('signup/confirm')
+  @HttpCode(204)
+  @Public()
+  @RateLimit(10)
+  @DocBody(confirmSignupSchema)
+  confirmSignup(@ZBody(confirmSignupSchema) b: z.infer<typeof confirmSignupSchema>) {
+    return this.auth.confirmSignup(b);
   }
   @Get('me')
   @Account()

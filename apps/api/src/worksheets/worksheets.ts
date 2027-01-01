@@ -18,12 +18,13 @@ import {
   createWorksheetSchema,
   crossRefSchema,
   procedureSchema,
+  reasonSchema,
   visaCircuit,
   worksheetSchema,
 } from '@audit/shared';
 import type { z } from 'zod';
 import { actor } from '../core/context';
-import { Db, type Tx } from '../core/db';
+import { auditEvent, Db, type Tx } from '../core/db';
 import { badRequest, conflict, DocBody, Id, ZBody } from '../core/http';
 import { missionAccess, userNames, worksheetAccess } from '../missions/access';
 import { EMPTY_TEXT } from '../missions/missions';
@@ -122,6 +123,55 @@ export class WorksheetsService {
           updatedBy: actor().userId,
         },
       });
+    });
+  }
+  /**
+   * Suppression motivée d'une feuille créée à tort. Refusée dès qu'il existe une trace de revue (visa, même annulé, ou
+   * note), une pièce ou une référence depuis une autre feuille. Le contenu effacé reste lisible dans la piste d'audit.
+   */
+  async remove(id: string, reason: string) {
+    await this.db.tenant(async (tx) => {
+      const { worksheet, mission } = await worksheetAccess(tx, id, 'worksheet.delete');
+      await tx.$queryRaw`SELECT id FROM worksheets WHERE id = ${id}::uuid FOR UPDATE`;
+      const where = { worksheetId: id };
+      if ((await tx.visa.count({ where })) || (await tx.reviewNote.count({ where })))
+        throw conflict(
+          'FEUILLE_REVUE',
+          'Cette feuille porte une trace de revue (visa ou note) : elle doit rester au dossier',
+        );
+      if (
+        await tx.document.count({
+          where: { ...where, deletedAt: null, status: { in: ['DISPONIBLE', 'ANALYSE'] } },
+        })
+      )
+        throw conflict('PIECES_JOINTES', "Retirez d'abord les pièces jointes à cette feuille");
+      const refs = await tx.crossRef.findMany({
+        where: { targetWorksheetId: id },
+        include: { worksheet: { select: { cycleCode: true, title: true } } },
+      });
+      if (refs.length)
+        throw conflict(
+          'FEUILLE_CITEE',
+          `Retirez d'abord les références à cette feuille depuis : ${[...new Set(refs.map((r) => `${r.worksheet.cycleCode} · ${r.worksheet.title}`))].join(', ')}`,
+        );
+      await auditEvent(
+        tx,
+        'feuille.suppression',
+        { type: 'worksheets', id, missionId: mission.id },
+        { cycle: worksheet.cycleCode, titre: worksheet.title, motif: reason },
+      );
+      // Envois abandonnés ou refusés : plus rattachés à rien.
+      await tx.document.updateMany({
+        where: { ...where, deletedAt: null },
+        data: { deletedAt: new Date(), deletedReason: reason },
+      });
+      await tx.leadComment.updateMany({ where, data: { worksheetId: null } });
+      // Une table après l'autre, et non en cascade : chaque ligne effacée est journalisée avec sa mission.
+      await tx.anomaly.deleteMany({ where });
+      await tx.crossRef.deleteMany({ where });
+      await tx.questionAnswer.deleteMany({ where });
+      await tx.procedure.deleteMany({ where });
+      await tx.worksheet.delete({ where: { id } });
     });
   }
   /** Version optimiste : si un collègue a enregistré entre-temps, rien n'est écrasé. */
@@ -265,6 +315,12 @@ class WorksheetsController {
     @ZBody(worksheetSchema) b: z.infer<typeof worksheetSchema>,
   ) {
     return this.s.save(id, b);
+  }
+  @Delete('worksheets/:id') @HttpCode(204) @DocBody(reasonSchema) remove(
+    @Id() id: string,
+    @ZBody(reasonSchema) b: z.infer<typeof reasonSchema>,
+  ) {
+    return this.s.remove(id, b.reason);
   }
   @Post('worksheets/:id/procedures') @DocBody(addProcedureSchema) addProcedure(
     @Id() id: string,

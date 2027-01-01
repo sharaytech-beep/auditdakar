@@ -28,6 +28,13 @@ export const TOPICS: Topic[] = [
     demo: true,
   },
   {
+    question: 'Comment inscrire mon cabinet ?',
+    answer:
+      "Indiquez la raison sociale, le numéro à l'Ordre et votre e-mail. Ouvrez ensuite le lien reçu, choisissez votre mot de passe, puis invitez votre équipe.",
+    words: 'inscrire inscription nouveau creer ouvrir rejoindre commencer enregistrer cabinet',
+    link: { href: '/inscription', label: 'Inscrire mon cabinet' },
+  },
+  {
     question: 'Nos dossiers sont-ils protégés ?',
     answer:
       "Oui. Chaque cabinet est séparé des autres dans la base de données, les pièces sont chiffrées, et chaque opération sensible reste dans une piste d'audit qui ne s'efface pas.",

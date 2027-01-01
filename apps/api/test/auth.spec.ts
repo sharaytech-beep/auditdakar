@@ -207,6 +207,64 @@ describe('connexion', () => {
     }
   });
 
+  it('inscription libre : rien avant la confirmation, lien à usage unique, compte existant protégé', async () => {
+    const second = await createApp();
+    const outbox = second.app.get(Mailer).outbox;
+    const web = (p?: { cookie: string }) => client(second.app, p);
+    const count = (name: string) =>
+      raw.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM (SELECT set_config('app.scope', 'auth', true)) s, LATERAL (SELECT 1 FROM cabinets WHERE name = ${name}) c`.then(
+        (r) => Number(r[0]!.n),
+      );
+    const ask = async (name: string, email: string) => {
+      await web()
+        .post('/auth/signup', { name, orderNumber: 'ONECCA-001', country: 'SN', email })
+        .expect(204);
+      expect(outbox.at(-1)!.to).toBe(email);
+      return outbox.at(-1)!.text.split('#')[1]!.split('\n')[0]!;
+    };
+    try {
+      expect((await web().get('/auth/options').expect(200)).body.signup).toBe(true);
+      const name = `Inscrit ${Date.now()}`;
+      const email = `fondateur-${Date.now()}@inscrit.test`;
+      await web()
+        .post('/auth/signup', { name, orderNumber: 'X', country: 'FR', email })
+        .expect(400);
+      const token = await ask(name, email);
+      expect(await count(name)).toBe(0);
+      const confirm = (t: string, password = PASSWORD) =>
+        web().post('/auth/signup/confirm', { token: t, fullName: 'Awa Fondatrice', password });
+      await confirm(`${token}x`).expect(400);
+      // Un jeton signé pour un autre usage ne vaut pas inscription.
+      await confirm(signToken({ op: 'get', key: 'une/cle/quelconque' }, 60)).expect(400);
+      await confirm(token, 'motdepasse12').expect(400);
+      await confirm(token).expect(204);
+      expect((await confirm(token).expect(409)).body.code).toBe('DEJA_INSCRIT');
+
+      const login = await web().post('/auth/login', { email, password: PASSWORD }).expect(200);
+      expect(login.body.step).toBe('ENROLL');
+      const half = { cookie: cookieOf(login) };
+      await web(half).post('/auth/2fa/email').expect(204);
+      const code = /: (\d{6})/.exec(outbox.at(-1)!.text)![1]!;
+      const full = await web(half).post('/auth/2fa/verify', { method: 'email', code }).expect(200);
+      const admin = web({ cookie: cookieOf(full) });
+      expect((await admin.get('/auth/me').expect(200)).body).toMatchObject({
+        role: 'ADMIN_CABINET',
+        cabinets: [{ name }],
+      });
+      expect((await admin.get('/cabinet/members').expect(200)).body).toHaveLength(1);
+
+      // Même réponse pour une adresse connue, mais son mot de passe actuel est exigé.
+      const other = await ask(`Second ${name}`, c.manager.email);
+      expect((await confirm(other, 'Karite-Pirogue-5527').expect(400)).body.code).toBe(
+        'MOT_DE_PASSE_ACTUEL',
+      );
+      expect(await count(`Second ${name}`)).toBe(0);
+    } finally {
+      await second.app.close();
+    }
+  });
+
   it('applique la matrice des rôles et garde un administrateur', async () => {
     await client(app, c.partner)
       .post('/cabinet/invitations', { email: 'x@y.test', role: 'AUDITEUR' })

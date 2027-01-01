@@ -8,6 +8,7 @@ describe('assistant de la page d’accueil', () => {
     ['je n’ai pas reçu le code par mail', 'Je ne reçois pas mon code'],
     ['MOT DE PASSE OUBLIÉ', "J'ai oublié mon mot de passe"],
     ['vous êtes hébergés où', 'Où sont hébergées les données ?'],
+    ['je voudrais inscrire mon cabinet', 'Comment inscrire mon cabinet ?'],
     ['je veux tester', 'Puis-je essayer avant ?'],
     ['importer un fichier excel', 'Quels fichiers de balance importer ?'],
     ['qui signe le dernier visa', 'Comment marchent les visas ?'],

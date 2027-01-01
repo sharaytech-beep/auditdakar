@@ -11,11 +11,13 @@ import {
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useApi } from '@/lib/api';
 import { useAction } from './ui';
 
 interface Options {
   demo: boolean;
+  signup: boolean;
   demoUrl: string | null;
   profiles: { key: string; fullName: string; role: GlobalRole | null; email: string }[];
 }
@@ -71,6 +73,16 @@ export function DemoProfiles({
         );
       })}
     </ul>
+  );
+}
+
+/** Absent si l'inscription libre est fermée sur ce serveur. */
+export function SignupLink({ className }: { className: string }) {
+  if (!useLoginOptions()?.signup) return null;
+  return (
+    <Link href="/inscription" className={className}>
+      Inscrire mon cabinet
+    </Link>
   );
 }
 

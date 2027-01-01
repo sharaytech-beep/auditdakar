@@ -43,6 +43,7 @@ export const MISSION_PERMISSIONS = {
   'mission.export': ['ASSOCIE', 'CHEF_MISSION'],
   'worksheet.write': ['ASSOCIE', 'CHEF_MISSION', 'AUDITEUR'],
   'worksheet.reopen': ['ASSOCIE'],
+  'worksheet.delete': ['ASSOCIE', 'CHEF_MISSION'],
   'balance.import': ['ASSOCIE', 'CHEF_MISSION', 'AUDITEUR'],
   'document.write': ['ASSOCIE', 'CHEF_MISSION', 'AUDITEUR'],
   'document.delete': ['ASSOCIE', 'CHEF_MISSION'],

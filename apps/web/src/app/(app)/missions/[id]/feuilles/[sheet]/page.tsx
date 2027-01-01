@@ -2,7 +2,7 @@
 import { formatAmount, ROLE_LABELS, type RichText } from '@audit/shared';
 import { Lock, RotateCcw, Stamp, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentList, UploadButton } from '@/components/documents';
 import { NoteList } from '@/components/notes';
@@ -15,6 +15,7 @@ import {
   Empty,
   fail,
   Form,
+  notify,
   ReasonDialog,
   State,
   useAction,
@@ -296,12 +297,15 @@ function Texts({
 
 export default function WorksheetPage() {
   const { sheet } = useParams<{ sheet: string }>();
+  const router = useRouter();
   const { mission, reload: reloadMission, open, may } = useMission();
   const { data: w, error, reload } = useApi<Worksheet>(`/worksheets/${sheet}`);
   const { data: notes, reload: reloadNotes } = useApi<Note[]>(
     `/missions/${mission.id}/notes?worksheet=${sheet}`,
   );
-  const [dialog, setDialog] = useState<'reopen' | 'note' | 'anomaly' | 'ref' | 'procedure'>();
+  const [dialog, setDialog] = useState<
+    'reopen' | 'delete' | 'note' | 'anomaly' | 'ref' | 'procedure'
+  >();
   const { busy, run } = useAction();
   const flushes = useRef(new Map<string, () => Promise<unknown>>());
   const register = useCallback(
@@ -368,6 +372,12 @@ export default function WorksheetPage() {
               <Button kind="trait" onClick={() => setDialog('reopen')}>
                 <RotateCcw size={14} aria-hidden />
                 Rouvrir
+              </Button>
+            )}
+            {open && !w.visas.length && !notes?.length && may('worksheet.delete') && (
+              <Button kind="trait" onClick={() => setDialog('delete')}>
+                <Trash2 size={14} aria-hidden />
+                Supprimer
               </Button>
             )}
             {open && next && w.myRole === next && (
@@ -647,6 +657,22 @@ export default function WorksheetPage() {
           onSubmit={async (reason) => {
             await post(`/worksheets/${w.id}/reopen`, { reason });
             await close();
+          }}
+        />
+      )}
+      {dialog === 'delete' && (
+        <ReasonDialog
+          title="Supprimer la feuille"
+          submit="Supprimer définitivement"
+          hint="Les diligences, réponses et anomalies de cette feuille sont supprimées avec elle. Leur contenu et le motif restent dans la piste d'audit."
+          onClose={() => setDialog(undefined)}
+          onSubmit={async (reason) => {
+            // Les saisies en attente partent d'abord : rien ne doit s'enregistrer après la suppression.
+            await Promise.allSettled([...flushes.current.values()].map((f) => f()));
+            await del(`/worksheets/${w.id}`, { reason });
+            notify('Feuille supprimée');
+            await reloadMission();
+            router.replace(`/missions/${mission.id}`);
           }}
         />
       )}

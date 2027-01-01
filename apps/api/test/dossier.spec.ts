@@ -1,7 +1,15 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { client, createApp, createCabinet, createMission, PASSWORD, type Client } from './helpers';
+import {
+  asCabinet,
+  client,
+  createApp,
+  createCabinet,
+  createMission,
+  PASSWORD,
+  type Client,
+} from './helpers';
 
 describe('contenu des feuilles, synthèse et référentiel', () => {
   let app: NestExpressApplication;
@@ -165,6 +173,129 @@ describe('contenu des feuilles, synthèse et référentiel', () => {
     await stranger.delete(`/reference/rules/${rule.id}`).expect(404);
     await partner.delete(`/reference/rules/${rule.id}`).expect(204);
     expect((await partner.get('/reference/cycles').expect(200)).body).toHaveLength(13);
+  });
+
+  it('trames propres au cabinet : réservées, cloisonnées, et reprises dans les nouvelles missions', async () => {
+    const partner = client(app, a.partner);
+    const standard = (await partner.get('/reference').expect(200)).body.templates[0];
+    const body = {
+      cycleCode: standard.cycleCode,
+      title: standard.title,
+      objectives: 'Version du cabinet',
+      procedures: ['Diligence maison'],
+      questions: [{ label: 'Question maison ?', kind: 'OUI_NON' }],
+    };
+    await junior.post('/reference/templates', body).expect(403);
+    await partner.post('/reference/templates', { ...body, procedures: [] }).expect(400);
+    await partner.post('/reference/templates', { ...body, cycleCode: 'A99' }).expect(400);
+    const own = (await partner.post('/reference/templates', body).expect(201)).body;
+    await partner.post('/reference/templates', body).expect(409);
+    const extra = { ...body, cycleCode: 'A5', title: 'Inventaire du cabinet' };
+    const { id } = (await partner.post('/reference/templates', extra).expect(201)).body;
+    await stranger.put(`/reference/templates/${id}`, extra).expect(404);
+    await stranger.delete(`/reference/templates/${id}`).expect(404);
+    expect((await stranger.get('/reference').expect(200)).body.ownTemplates).toHaveLength(0);
+    await partner
+      .put(`/reference/templates/${id}`, { ...extra, procedures: ['Compter', 'Rapprocher'] })
+      .expect(200);
+
+    const sheetsOf = async (mission: string) =>
+      (await client(app, a.junior).get(`/missions/${mission}`).expect(200)).body.cycles.flatMap(
+        (c: { worksheets: object[] }) => c.worksheets,
+      ) as { id: string; title: string }[];
+    const before = (await sheetsOf(missionId)).length;
+    const created = await sheetsOf((await createMission(app, a)).missionId);
+    const custom = created.filter((s) => s.title === standard.title);
+    expect(custom).toHaveLength(1);
+    const detail = (await junior.get(`/worksheets/${custom[0]!.id}`).expect(200)).body;
+    expect(detail.procedures.map((p: { label: string }) => p.label)).toEqual(['Diligence maison']);
+    const added = created.find((s) => s.title === 'Inventaire du cabinet')!;
+    expect((await junior.get(`/worksheets/${added.id}`)).body.procedures).toHaveLength(2);
+    expect(await sheetsOf(missionId)).toHaveLength(before);
+
+    for (const t of [own.id, id]) await partner.delete(`/reference/templates/${t}`).expect(204);
+    expect((await partner.get('/reference')).body.ownTemplates).toHaveLength(0);
+  });
+
+  it('supprime une feuille avec motif, jamais une feuille revue, citée ou munie de pièces', async () => {
+    const reason = { reason: 'Feuille créée en double par erreur' };
+    const make = async (title: string) =>
+      (
+        await junior
+          .post(`/missions/${missionId}/worksheets`, { cycleCode: 'A7', title })
+          .expect(201)
+      ).body.id as string;
+    const id = await make('À supprimer');
+    await junior.post(`/worksheets/${id}/procedures`, { label: 'Ligne témoin' }).expect(201);
+    await junior
+      .post('/anomalies', {
+        worksheetId: id,
+        description: 'Anomalie témoin',
+        amount: '1000',
+        effect: 'RESULTAT',
+        corrected: false,
+      })
+      .expect(201);
+    await junior.delete(`/worksheets/${id}`, reason).expect(403);
+    await stranger.delete(`/worksheets/${id}`, reason).expect(404);
+    await manager.delete(`/worksheets/${id}`, { reason: 'court' }).expect(400);
+
+    const ref = (
+      await junior
+        .post(`/worksheets/${sheets[2]!.id}/cross-refs`, { targetWorksheetId: id })
+        .expect(201)
+    ).body;
+    expect((await manager.delete(`/worksheets/${id}`, reason).expect(409)).body.code).toBe(
+      'FEUILLE_CITEE',
+    );
+    await junior.delete(`/cross-refs/${ref.id}`).expect(204);
+    await manager.delete(`/worksheets/${id}`, reason).expect(204);
+    await manager.get(`/worksheets/${id}`).expect(404);
+
+    // Tout ce qui a disparu reste lisible dans la piste d'audit, rattaché à la mission.
+    const logs = await asCabinet(a.cabinetId, (tx) =>
+      tx.auditLog.findMany({ where: { missionId } }),
+    );
+    const entry = (action: string, text: string) =>
+      logs.some((l) => l.action === action && JSON.stringify([l.before, l.after]).includes(text));
+    expect(entry('feuille.suppression', reason.reason)).toBe(true);
+    expect(entry('worksheets.delete', 'À supprimer')).toBe(true);
+    expect(entry('procedures.delete', 'Ligne témoin')).toBe(true);
+    expect(entry('anomalies.delete', 'Anomalie témoin')).toBe(true);
+
+    const noted = await make('Avec note');
+    await manager.post('/notes', { worksheetId: noted, text: 'À revoir' }).expect(201);
+    const signed = await make('Visée puis rouverte');
+    await junior.post(`/worksheets/${signed}/visas`).expect(201);
+    await client(app, a.partner)
+      .post(`/worksheets/${signed}/reopen`, { reason: 'Correction nécessaire' })
+      .expect(204);
+    for (const x of [noted, signed])
+      expect((await manager.delete(`/worksheets/${x}`, reason).expect(409)).body.code).toBe(
+        'FEUILLE_REVUE',
+      );
+    const withDoc = await make('Avec pièce');
+    await asCabinet(a.cabinetId, async (tx) => {
+      const m = await tx.mission.findUniqueOrThrow({ where: { id: missionId } });
+      await tx.document.create({
+        data: {
+          cabinetId: a.cabinetId,
+          entityId: m.entityId,
+          missionId,
+          worksheetId: withDoc,
+          lineageId: randomUUID(),
+          name: 'piece.pdf',
+          mimeType: 'application/pdf',
+          size: 1,
+          objectKey: randomUUID(),
+          status: 'DISPONIBLE',
+          uploadedBy: a.junior.id,
+        },
+      });
+    });
+    expect((await manager.delete(`/worksheets/${withDoc}`, reason).expect(409)).body.code).toBe(
+      'PIECES_JOINTES',
+    );
   });
 
   it('exporte la piste d’audit, et changer de mot de passe ferme les autres sessions', async () => {

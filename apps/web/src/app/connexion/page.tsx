@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { AuthFrame } from '@/components/auth-frame';
 import { CodeForm } from '@/components/code-form';
-import { DemoLink, DemoProfiles, useLoginOptions } from '@/components/demo';
+import { DemoLink, DemoProfiles, SignupLink, useLoginOptions } from '@/components/demo';
 import { BackupCodes, TotpSetup } from '@/components/two-factor';
 import { Button, Form, notify, useAction } from '@/components/ui';
 import { api, post } from '@/lib/api';
@@ -128,6 +128,7 @@ export default function LoginPage() {
             if (first === 'email') void sendCode();
           }}
         />
+        <SignupLink className="mt-4 flex min-h-12 items-center justify-center rounded-lg border border-trait font-medium text-canard-fonce transition-colors hover:border-canard hover:text-canard" />
         <DemoLink className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-lg border border-trait font-medium text-canard-fonce transition-colors hover:border-canard hover:text-canard" />
       </AuthFrame>
     );

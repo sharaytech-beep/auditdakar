@@ -33,6 +33,7 @@ it('refuse de démarrer si la démonstration est reliée aux vrais services', ()
 it("n'existe pas dans la vraie application", async () => {
   const c = client(app);
   expect((await c.get('/auth/options').expect(200)).body).toEqual({
+    signup: true,
     demo: false,
     demoUrl: null,
     profiles: [],

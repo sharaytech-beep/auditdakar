@@ -7,7 +7,7 @@ import piste from '@/assets/accueil-piste.webp';
 import tableau from '@/assets/accueil-tableau.webp';
 import telephone from '@/assets/accueil-telephone.webp';
 import visas from '@/assets/accueil-visas.webp';
-import { DemoLink } from '@/components/demo';
+import { DemoLink, SignupLink } from '@/components/demo';
 import { HelpDock } from '@/components/help-dock';
 import { Logo } from '@/components/logo';
 import { RoleView } from '@/components/role-view';
@@ -107,6 +107,7 @@ export default function Home() {
                   <Link href="/connexion" className="bouton-plein">
                     Ouvrir mes dossiers <ArrowRight size={18} aria-hidden />
                   </Link>
+                  <SignupLink className="bouton-trait" />
                   <DemoLink className="bouton-trait" />
                 </div>
               </div>
@@ -218,7 +219,7 @@ export default function Home() {
                 Votre prochain dossier vous attend.
               </p>
               <p className="mt-3 text-sm text-white/85">
-                Accès réservé aux collaborateurs invités par leur cabinet.
+                Chaque cabinet a son espace séparé et invite lui-même son équipe.
               </p>
             </div>
             <Link href="/connexion" className="bouton-clair px-7">

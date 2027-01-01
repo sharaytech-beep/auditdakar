@@ -18,6 +18,27 @@ export const newPassword = z
   .min(12, 'Le mot de passe doit contenir au moins 12 caractères')
   .max(128, 'Le mot de passe est trop long');
 
+/** États membres de l'OHADA. */
+export const COUNTRIES: Record<string, string> = {
+  SN: 'Sénégal',
+  BJ: 'Bénin',
+  BF: 'Burkina Faso',
+  CM: 'Cameroun',
+  CF: 'Centrafrique',
+  KM: 'Comores',
+  CG: 'Congo',
+  CD: 'Congo (RDC)',
+  CI: "Côte d'Ivoire",
+  GA: 'Gabon',
+  GN: 'Guinée',
+  GW: 'Guinée-Bissau',
+  GQ: 'Guinée équatoriale',
+  ML: 'Mali',
+  NE: 'Niger',
+  TD: 'Tchad',
+  TG: 'Togo',
+};
+
 // --- Connexion et compte
 export const demoEntrySchema = z.strictObject({ profile: z.string().regex(/^[a-z]{1,20}$/) });
 export const loginSchema = z.strictObject({ email, password: z.string().min(1).max(128) });
@@ -32,6 +53,16 @@ export const acceptInvitationSchema = z.strictObject({
   token: z.string().min(32).max(128),
   fullName: text(120),
   password: newPassword,
+});
+/** Inscription libre d'un cabinet : rien n'est créé tant que l'adresse e-mail n'est pas confirmée. */
+export const signupSchema = z.strictObject({
+  name: text(160),
+  orderNumber: text(60),
+  country: z.enum(Object.keys(COUNTRIES) as [string], 'Pays de l’espace OHADA attendu'),
+  email,
+});
+export const confirmSignupSchema = acceptInvitationSchema.extend({
+  token: z.string().min(32).max(2000),
 });
 export const changePasswordSchema = z.strictObject({
   currentPassword: z.string().min(1).max(128),
@@ -63,6 +94,17 @@ export const updateMemberSchema = z.strictObject({
 export const cycleRuleSchema = z.strictObject({
   prefix: z.string().regex(/^[1-9]\d{0,7}$/, 'Préfixe de compte invalide'),
   cycleCode: z.string().regex(/^A([1-9]|1[0-3])$/, 'Cycle A1 à A13 attendu'),
+});
+
+/** Trame propre au cabinet ; de même cycle et même titre qu'une trame standard, elle la remplace. */
+export const templateSchema = z.strictObject({
+  cycleCode: cycleRuleSchema.shape.cycleCode,
+  title: text(200),
+  objectives: z.string().trim().max(5000),
+  procedures: z.array(text(1000)).min(1, 'Au moins une diligence').max(100),
+  questions: z
+    .array(z.strictObject({ label: text(1000), kind: z.enum(['OUI_NON', 'TEXTE']) }))
+    .max(100),
 });
 
 // --- Clients, mandats, missions

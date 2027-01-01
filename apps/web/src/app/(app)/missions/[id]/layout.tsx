@@ -6,20 +6,9 @@ import type { ReactNode } from 'react';
 import { Badge, State } from '@/components/ui';
 import { VisaDots } from '@/components/visas';
 import { useApi } from '@/lib/api';
+import { isActive, MISSION_FEATURES } from '@/lib/features';
 import { MissionContext } from '@/lib/mission';
 import type { Mission } from '@/lib/types';
-
-const TABS: [string, string][] = [
-  ['', 'Dossier annuel'],
-  ['/permanent', 'Dossier permanent'],
-  ['/balances', 'Balances'],
-  ['/maitresses', 'Feuilles maîtresses'],
-  ['/pieces', 'Pièces'],
-  ['/notes', 'Notes de revue'],
-  ['/synthese', 'Synthèse'],
-  ['/cloture', 'Clôture et report'],
-  ['/parametres', 'Équipe et seuils'],
-];
 
 export default function MissionLayout({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id: string }>();
@@ -43,22 +32,21 @@ export default function MissionLayout({ children }: { children: ReactNode }) {
                   : 'Purgée'}
             </Badge>
           </header>
+          {/* Téléphone et tablette ; sur grand écran, ces liens sont dans le menu. */}
           <nav
             aria-label="Mission"
-            className="mb-4 flex gap-1 overflow-x-auto border-b border-trait"
+            className="mb-4 flex gap-1 overflow-x-auto border-b border-trait lg:hidden"
           >
-            {TABS.map(([p, label]) => {
-              const active = p
-                ? path.startsWith(base + p)
-                : path === base || path.startsWith(`${base}/feuilles`);
+            {MISSION_FEATURES.flatMap((g) => g.links).map((f) => {
+              const active = isActive(f, base, path);
               return (
                 <Link
-                  key={p}
-                  href={base + p}
+                  key={f.path}
+                  href={base + f.path}
                   aria-current={active ? 'page' : undefined}
                   className={`-mb-px border-b-2 px-3 py-2 whitespace-nowrap transition-colors ${active ? 'border-moutarde font-medium text-canard-fonce' : 'border-transparent text-gris hover:text-canard'}`}
                 >
-                  {label}
+                  {f.label}
                 </Link>
               );
             })}

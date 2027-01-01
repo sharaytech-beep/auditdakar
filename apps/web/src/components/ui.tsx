@@ -259,6 +259,8 @@ export interface FieldDef {
   half?: boolean;
   hint?: string;
   max?: number;
+  /** Hauteur d'une zone de texte. */
+  rows?: number;
 }
 export type Values = Record<string, string | boolean>;
 /** Champ simple ; un mot de passe peut être affiché le temps de le relire. */
@@ -347,7 +349,7 @@ export function Form({
                 ))}
               </select>
             ) : f.type === 'textarea' ? (
-              <textarea {...common} rows={4} defaultValue={String(v ?? '')} />
+              <textarea {...common} rows={f.rows ?? 4} defaultValue={String(v ?? '')} />
             ) : (
               <Input
                 {...common}
@@ -390,11 +392,13 @@ export function Form({
 export const ReasonDialog = ({
   title,
   submit,
+  hint = "Le motif est conservé dans la piste d'audit.",
   onClose,
   onSubmit,
 }: {
   title: string;
   submit: string;
+  hint?: string;
   onClose: () => void;
   onSubmit: (reason: string) => Promise<unknown>;
 }) => (
@@ -407,7 +411,7 @@ export const ReasonDialog = ({
           type: 'textarea',
           required: true,
           max: 1000,
-          hint: "Le motif est conservé dans la piste d'audit.",
+          hint,
         },
       ]}
       submit={submit}

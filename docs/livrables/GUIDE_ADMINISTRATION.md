@@ -33,7 +33,11 @@ Dans la suite :
 dc() { sudo docker compose --env-file /etc/audit/audit.env -f /opt/audit/docker-compose.prod.yml "$@"; }
 ```
 
-## 3. Super administrateur
+## 3. Inscription des cabinets
+
+Ouverte par défaut. Pour la fermer : `SIGNUP_ENABLED=false` dans `/etc/audit/audit.env`, puis redémarrer l'API. Chaque inscription confirmée est signalée par e-mail aux super administrateurs, qui peuvent suspendre un cabinet dans **Plateforme**.
+
+## 4. Super administrateur
 
 ```bash
 dc exec api node dist/cli/main.js super-admin prenom@cabinet.sn "Prénom Nom"
@@ -51,11 +55,11 @@ Mot de passe oublié (un nouveau mot de passe temporaire s'affiche, le compte es
 dc exec api node dist/cli/main.js mot-de-passe prenom@cabinet.sn
 ```
 
-## 4. Ajouter un cabinet
+## 5. Ajouter un cabinet
 
 Écran **Plateforme** → créer le cabinet avec l'adresse de son administrateur. Celui-ci reçoit une invitation valable 72 h, puis invite ses collaborateurs. Le super administrateur ne voit aucun dossier d'audit.
 
-## 5. Mettre à jour
+## 6. Mettre à jour
 
 ```bash
 cd /opt/audit && sudo git pull && sudo bash infra/production/mettre-a-jour.sh <version>
@@ -63,7 +67,7 @@ cd /opt/audit && sudo git pull && sudo bash infra/production/mettre-a-jour.sh <v
 
 Le script sauvegarde, applique les migrations et redémarre (moins d'une minute d'arrêt en général). En cas d'échec, relancer `dc up -d` remet l'ancienne version ; si une migration avait déjà modifié la base, restaurer la sauvegarde faite au début.
 
-## 6. Sauvegardes
+## 7. Sauvegardes
 
 Chaque nuit à 2 h 30 : base et pièces, chiffrées (GPG, AES-256), relues, envoyées à distance. 30 quotidiennes et 12 mensuelles.
 
@@ -76,11 +80,11 @@ Chaque nuit à 2 h 30 : base et pièces, chiffrées (GPG, AES-256), relues, envo
 
 Serveur perdu : refaire l'étape 2 (Installation) avec les **anciennes** clés dans `audit.env`, puis restaurer. À répéter tous les trimestres sur la préproduction ; la CI le fait à chaque modification du code.
 
-## 7. Surveillance
+## 8. Surveillance
 
 Toutes les 5 minutes : application, conteneurs, disque (85 %), certificat (15 jours), sauvegarde (27 h). Un e-mail au début et à la fin de chaque incident. Compléter par une surveillance **extérieure** de `https://<domaine>/api/v1/health` : un serveur éteint ne peut pas envoyer d'alerte.
 
-## 8. Incidents courants
+## 9. Incidents courants
 
 | Symptôme                                | Action                                                                        |
 | --------------------------------------- | ----------------------------------------------------------------------------- |
@@ -92,7 +96,7 @@ Toutes les 5 minutes : application, conteneurs, disque (85 %), certificat (15 jo
 | Adresse bloquée                         | `sudo fail2ban-client unban <adresse>`                                        |
 | Rupture de la piste d'audit             | Ne rien modifier, isoler le serveur, comparer avec les sauvegardes distantes  |
 
-## 9. Changer les secrets
+## 10. Changer les secrets
 
 | Secret                       | Méthode                                                                                           |
 | ---------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -103,10 +107,10 @@ Toutes les 5 minutes : application, conteneurs, disque (85 %), certificat (15 jo
 | `APP_ENCRYPTION_KEY`         | Ne pas changer : toutes les applications Authenticator seraient à réactiver                       |
 | `MINIO_KMS_KEY`              | Ne jamais changer : les pièces deviendraient illisibles                                           |
 
-## 10. Installation sur site (grand cabinet)
+## 11. Installation sur site (grand cabinet)
 
 Même procédure. Sans accès depuis Internet, remplacer `certificat.sh` : déposer `fullchain.pem` et `privkey.pem` de l'autorité interne dans `/etc/audit/tls`, retirer sa ligne du cron, puis `dc up -d nginx`. Prévoir un accès sortant vers les signatures ClamAV et le registre des images, ou importer celles-ci avec `docker load`.
 
-## 11. Préproduction
+## 12. Préproduction
 
 Un second serveur, installé de la même façon, avec ses propres secrets et des données fictives (`dc exec api node dist/cli/main.js demo`). Toute mise à jour y passe d'abord.

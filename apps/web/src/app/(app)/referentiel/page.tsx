@@ -9,13 +9,6 @@ interface Reference {
   rules: { prefix: string; cycleCode: string }[];
   ownRules: { id: string; prefix: string; cycleCode: string }[];
   accounts: { number: string; label: string }[];
-  templates: {
-    id: string;
-    cycleCode: string;
-    title: string;
-    procedures: string[];
-    questions: { label: string }[];
-  }[];
 }
 export default function ReferencePage() {
   const me = useMe();
@@ -28,8 +21,8 @@ export default function ReferencePage() {
   return (
     <>
       <PageTitle
-        title="Référentiel SYSCOHADA révisé"
-        subtitle="Cycles, trames de travail et plan comptable"
+        title="Plan comptable et cycles"
+        subtitle="Référentiel SYSCOHADA révisé, cycles A1 à A13"
       />
       <State data={data} error={error}>
         {data && (
@@ -54,81 +47,62 @@ export default function ReferencePage() {
                 </tbody>
               </table>
             </Card>
-            <div className="space-y-4">
-              <Card title="Règles propres au cabinet">
-                <p className="mb-3 text-gris">
-                  Le préfixe le plus long l&apos;emporte ; à longueur égale, la règle du cabinet.
-                  Elles s&apos;appliquent aux prochains imports.
+            <Card title="Règles propres au cabinet">
+              <p className="mb-3 text-gris">
+                Le préfixe le plus long l&apos;emporte ; à longueur égale, la règle du cabinet.
+                Elles s&apos;appliquent aux prochains imports.
+              </p>
+              {data.ownRules.map((r) => (
+                <p
+                  key={r.id}
+                  className="flex items-center justify-between border-t border-trait py-2"
+                >
+                  <span>
+                    Comptes {r.prefix}… → <Badge tone="canard">{r.cycleCode}</Badge>
+                  </span>
+                  {me.can('reference.manage') && (
+                    <Button
+                      kind="lien"
+                      onClick={() =>
+                        void run(async () => {
+                          await del(`/reference/rules/${r.id}`);
+                          await reload();
+                        }, 'Règle supprimée')
+                      }
+                    >
+                      Supprimer
+                    </Button>
+                  )}
                 </p>
-                {data.ownRules.map((r) => (
-                  <p
-                    key={r.id}
-                    className="flex items-center justify-between border-t border-trait py-2"
-                  >
-                    <span>
-                      Comptes {r.prefix}… → <Badge tone="canard">{r.cycleCode}</Badge>
-                    </span>
-                    {me.can('reference.manage') && (
-                      <Button
-                        kind="lien"
-                        onClick={() =>
-                          void run(async () => {
-                            await del(`/reference/rules/${r.id}`);
-                            await reload();
-                          }, 'Règle supprimée')
-                        }
-                      >
-                        Supprimer
-                      </Button>
-                    )}
-                  </p>
-                ))}
-                {me.can('reference.manage') && (
-                  <Form
-                    key={data.ownRules.length}
-                    submit="Ajouter la règle"
-                    fields={[
-                      {
-                        name: 'prefix',
-                        label: 'Préfixe de compte',
-                        required: true,
-                        half: true,
-                        max: 8,
-                      },
-                      {
-                        name: 'cycleCode',
-                        label: 'Cycle',
-                        type: 'select',
-                        required: true,
-                        half: true,
-                        options: data.cycles.map((c) => [c.code, `${c.code} · ${c.label}`]),
-                      },
-                    ]}
-                    onSubmit={async (v) => {
-                      await put('/reference/rules', v);
-                      await reload();
-                    }}
-                  />
-                )}
-              </Card>
-              <Card title="Trames de travail">
-                {data.templates.map((t) => (
-                  <details key={t.id} className="border-b border-trait py-2 last:border-0">
-                    <summary>
-                      {t.cycleCode} · {t.title}
-                    </summary>
-                    <ul className="mt-2 list-disc pl-6 text-gris">
-                      {t.procedures.map((p) => (
-                        <li key={p}>{p}</li>
-                      ))}
-                      {t.questions.map((q) => (
-                        <li key={q.label}>{q.label}</li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </Card>
-            </div>
+              ))}
+              {me.can('reference.manage') && (
+                <Form
+                  key={data.ownRules.length}
+                  submit="Ajouter la règle"
+                  fields={[
+                    {
+                      name: 'prefix',
+                      label: 'Préfixe de compte',
+                      required: true,
+                      half: true,
+                      max: 8,
+                    },
+                    {
+                      name: 'cycleCode',
+                      label: 'Cycle',
+                      type: 'select',
+                      required: true,
+                      half: true,
+                      options: data.cycles.map((c) => [c.code, `${c.code} · ${c.label}`]),
+                    },
+                  ]}
+                  onSubmit={async (v) => {
+                    await put('/reference/rules', v);
+                    await reload();
+                  }}
+                />
+              )}
+            </Card>
             <div className="xl:col-span-2">
               <Card
                 title="Plan comptable"
@@ -149,7 +123,15 @@ export default function ReferencePage() {
                     <tbody>
                       {accounts.map((a) => (
                         <tr key={a.number}>
-                          <td className={a.number.length === 2 ? 'font-semibold' : 'pl-6'}>
+                          <td
+                            className={
+                              a.number.length === 2
+                                ? 'font-semibold'
+                                : a.number.length === 3
+                                  ? 'pl-6'
+                                  : 'pl-10'
+                            }
+                          >
                             {a.number}
                           </td>
                           <td className={a.number.length === 2 ? 'font-semibold' : ''}>

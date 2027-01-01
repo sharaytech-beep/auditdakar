@@ -7,6 +7,7 @@ import {
   FolderKanban,
   Gauge,
   Landmark,
+  ListChecks,
   Menu,
   ScrollText,
   Settings2,
@@ -16,14 +17,15 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { MissionSearch } from '@/components/mission-search';
 import { ProfileMenu } from '@/components/profile-menu';
 import { State, useAction } from '@/components/ui';
 import { post, useApi } from '@/lib/api';
+import { isActive, MISSION_FEATURES } from '@/lib/features';
 import { MeContext } from '@/lib/me';
-import type { Me } from '@/lib/types';
+import type { Me, MissionRow } from '@/lib/types';
 
 interface Entry {
   href: string;
@@ -31,27 +33,25 @@ interface Entry {
   icon: typeof Gauge;
   permission?: GlobalPermission;
 }
-const GROUPS: { label: string; links: Entry[] }[] = [
+const PILOT: Entry[] = [
+  { href: '/tableau', label: 'Tableau de bord', icon: Gauge, permission: 'dashboard.cabinet' },
+  { href: '/missions', label: 'Missions', icon: FolderKanban, permission: 'entities.read' },
+  { href: '/clients', label: 'Clients et mandats', icon: Building2, permission: 'entities.read' },
+];
+const CABINET: { label: string; links: Entry[] }[] = [
   {
-    label: 'Travail',
+    label: 'Référentiel SYSCOHADA',
     links: [
-      { href: '/tableau', label: 'Tableau de bord', icon: Gauge, permission: 'dashboard.cabinet' },
-      { href: '/missions', label: 'Missions', icon: FolderKanban, permission: 'entities.read' },
-      {
-        href: '/clients',
-        label: 'Clients et mandats',
-        icon: Building2,
-        permission: 'entities.read',
-      },
+      { href: '/referentiel', label: 'Plan comptable et cycles', icon: BookOpen },
+      { href: '/trames', label: "Trames d'audit", icon: ListChecks },
     ],
   },
   {
-    label: 'Cabinet',
+    label: 'Cabinet et sécurité',
     links: [
-      { href: '/referentiel', label: 'Référentiel', icon: BookOpen },
       {
         href: '/utilisateurs',
-        label: 'Cabinet et utilisateurs',
+        label: 'Utilisateurs et rôles',
         icon: Users,
         permission: 'users.manage',
       },
@@ -62,6 +62,7 @@ const GROUPS: { label: string; links: Entry[] }[] = [
 const ACCOUNT: Entry = { href: '/compte', label: 'Mon compte', icon: UserRound };
 const PLATFORM: Entry = { href: '/plateforme', label: 'Plateforme', icon: Settings2 };
 const FOLDED = 'audit.menu.replie';
+const LAST = 'audit.mission.derniere';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const { data: me, error } = useApi<Me>('/auth/me');
@@ -70,17 +71,25 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const [folded, setFolded] = useState(false);
   const { run } = useAction();
   const nav = useRef<HTMLElement>(null);
-  const pill = useRef<HTMLSpanElement>(null);
   useEffect(() => setFolded(localStorage.getItem(FOLDED) === '1'), []);
-  // La pastille glisse vers l'entrée active.
-  useLayoutEffect(() => {
-    const active = nav.current?.querySelector<HTMLElement>('[aria-current]');
-    if (!pill.current) return;
-    pill.current.style.opacity = active ? '1' : '0';
-    if (!active) return;
-    pill.current.style.height = `${active.offsetHeight}px`;
-    pill.current.style.transform = `translateY(${active.offsetTop}px)`;
-  }, [path, folded, me, open]);
+  // Mission du menu : celle qui est ouverte, sinon la dernière consultée, sinon la première en cours.
+  const opened = /^\/missions\/([^/]+)/.exec(path)?.[1];
+  const { data: missions } = useApi<MissionRow[]>(
+    me?.cabinetId && can(me.role, 'entities.read') ? '/missions' : null,
+  );
+  const [last, setLast] = useState<string | null>(null);
+  useEffect(() => {
+    if (opened) localStorage.setItem(LAST, opened);
+    setLast(opened ?? localStorage.getItem(LAST));
+  }, [opened]);
+  const mission =
+    missions?.find((m) => m.id === (opened ?? last)) ??
+    (opened ? undefined : (missions?.find((m) => m.status === 'EN_COURS') ?? missions?.[0]));
+  const missionId = opened ?? mission?.id;
+  // L'entrée active reste visible même quand le menu défile.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
+  }, [path, folded, me, mission]);
 
   if (error?.status === 401 && typeof window !== 'undefined') window.location.assign('/connexion');
   if (!me)
@@ -91,14 +100,42 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </State>
       </div>
     );
+  const allowed = (links: Entry[]) =>
+    links
+      .filter((l) => !l.permission || can(me.role, l.permission))
+      .map((l) => ({
+        ...l,
+        // « Missions » est la liste : à l'intérieur d'une mission, c'est la fonction ouverte qui est active.
+        active: path === l.href || (l.href !== '/missions' && path.startsWith(`${l.href}/`)),
+      }));
+  const base = `/missions/${missionId}`;
   const groups = [
     ...(me.cabinetId
-      ? GROUPS.map((g) => ({
-          ...g,
-          links: g.links.filter((l) => !l.permission || can(me.role, l.permission)),
-        }))
+      ? [
+          { label: 'Pilotage', links: allowed(PILOT) },
+          ...(missionId && can(me.role, 'entities.read')
+            ? MISSION_FEATURES.map((g, i) => ({
+                label: g.label,
+                mission: i === 0,
+                links: g.links.map((f) => ({
+                  href: base + f.path,
+                  label: f.label,
+                  icon: f.icon,
+                  active: isActive(f, base, path),
+                })),
+              }))
+            : []),
+          ...CABINET.map((g) => ({ label: g.label, links: allowed(g.links) })),
+        ]
       : []),
-    { label: 'Compte', links: [...(me.isPlatformAdmin ? [PLATFORM] : []), ACCOUNT] },
+    // Dans un cabinet, « Mon compte » est déjà dans le menu du profil, en haut à droite.
+    {
+      label: 'Compte',
+      links: allowed([
+        ...(me.isPlatformAdmin ? [PLATFORM] : []),
+        ...(me.cabinetId ? [] : [ACCOUNT]),
+      ]),
+    },
   ].filter((g) => g.links.length);
   const cabinet = me.cabinets.find((c) => c.id === me.cabinetId);
   const fold = () => {
@@ -123,13 +160,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           />
         )}
         <aside
-          className={`verre-menu fixed inset-y-2 left-2 z-40 flex w-64 flex-col overflow-hidden rounded-[1.4rem] transition-[width,transform,visibility] duration-300 ease-out lg:visible lg:inset-y-3 lg:left-3 lg:translate-x-0 ${folded ? 'lg:w-[68px]' : 'lg:w-60'} ${open ? '' : 'invisible -translate-x-[110%]'}`}
+          className={`verre-menu fixed inset-y-2 left-2 z-40 flex w-64 flex-col overflow-hidden rounded-[1.4rem] transition-[width,transform,visibility] duration-300 ease-out lg:visible lg:inset-y-3 lg:left-3 lg:translate-x-0 ${folded ? 'lg:w-[68px]' : 'lg:w-64'} ${open ? '' : 'invisible -translate-x-[110%]'}`}
         >
           <div className="flex h-16 flex-none items-center gap-3 border-b border-white/70 px-4">
             <Logo className="size-9 flex-none" />
             <p className={`min-w-0 flex-1 leading-tight ${hide}`}>
               <span className="block text-[15px] font-semibold text-canard-fonce">Audit</span>
-              <span className="block truncate text-[11px] text-gris">SYSCOHADA révisé</span>
+              <span className="block truncate text-[11px] text-gris" title={cabinet?.name}>
+                {(me.cabinets.length === 1 && cabinet?.name) || 'SYSCOHADA révisé'}
+              </span>
             </p>
             <button
               type="button"
@@ -140,54 +179,61 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <X size={20} />
             </button>
           </div>
-          {(cabinet || me.cabinets.length > 1) && (
+          {me.cabinets.length > 1 && (
             <div className="flex-none px-3 pt-3">
               <div
                 title={cabinet?.name}
                 className="flex items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 ring-1 ring-white"
               >
                 <Landmark size={17} aria-hidden className="flex-none text-canard" />
-                {me.cabinets.length > 1 ? (
-                  <select
-                    aria-label="Cabinet"
-                    value={me.cabinetId ?? ''}
-                    onChange={(e) =>
-                      void run(async () => {
-                        await post('/auth/cabinet', { cabinetId: e.target.value });
-                        window.location.assign('/missions');
-                      })
-                    }
-                    className={`w-full min-w-0 bg-transparent font-medium ${hide}`}
-                  >
-                    {!me.cabinetId && <option value="">Choisir un cabinet</option>}
-                    {me.cabinets.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className={`truncate font-medium ${hide}`}>{cabinet?.name}</span>
-                )}
+                <select
+                  aria-label="Cabinet"
+                  value={me.cabinetId ?? ''}
+                  onChange={(e) =>
+                    void run(async () => {
+                      await post('/auth/cabinet', { cabinetId: e.target.value });
+                      window.location.assign('/missions');
+                    })
+                  }
+                  className={`w-full min-w-0 bg-transparent font-medium ${hide}`}
+                >
+                  {!me.cabinetId && <option value="">Choisir un cabinet</option>}
+                  {me.cabinets.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           )}
           <nav
             ref={nav}
             aria-label="Navigation principale"
-            className="relative flex-1 overflow-x-hidden overflow-y-auto px-2.5 py-4"
+            className="defile flex-1 overflow-x-hidden overflow-y-auto px-2.5 pt-3"
           >
-            <span
-              ref={pill}
-              aria-hidden
-              className="pastille absolute top-0 right-2.5 left-2.5 rounded-xl opacity-0 transition-[transform,height] duration-300 ease-out"
-            />
             {groups.map((g) => (
-              <div key={g.label} className="mb-5">
-                <p className={`mb-1.5 px-3 text-xs font-medium text-gris ${hide}`}>{g.label}</p>
-                <ul className="space-y-0.5">
-                  {g.links.map(({ href, label, icon: Icon }) => {
-                    const active = path === href || path.startsWith(`${href}/`);
+              <div
+                key={g.label}
+                className={`mb-2 ${folded ? 'lg:mb-2 lg:border-t lg:border-trait lg:pt-2 lg:first-of-type:border-0' : ''}`}
+              >
+                {'mission' in g && g.mission && mission && (
+                  <Link
+                    href={base}
+                    onClick={() => setOpen(false)}
+                    className={`mb-2 block rounded-r-xl border-l-[3px] border-moutarde bg-white/70 px-3 py-1.5 leading-tight hover:bg-white ${hide}`}
+                  >
+                    <span className="block text-[11px] text-gris">
+                      Mission {mission.fiscalYear}
+                    </span>
+                    <span className="block truncate font-semibold text-canard-fonce">
+                      {mission.entity}
+                    </span>
+                  </Link>
+                )}
+                <p className={`mb-0.5 px-3 text-[11px] font-medium text-gris ${hide}`}>{g.label}</p>
+                <ul>
+                  {g.links.map(({ href, label, icon: Icon, active }) => {
                     return (
                       <li key={href}>
                         <Link
@@ -196,7 +242,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                           title={folded ? label : undefined}
                           aria-label={folded ? label : undefined}
                           aria-current={active ? 'page' : undefined}
-                          className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors ${active ? 'font-semibold text-white' : 'font-medium hover:bg-white/70 hover:text-canard-fonce'} ${folded ? 'lg:justify-center lg:px-0' : ''}`}
+                          className={`group flex items-center gap-3 rounded-xl px-3 py-1.5 text-[13px] transition-colors ${active ? 'pastille font-semibold text-white' : 'font-medium hover:bg-white/70 hover:text-canard-fonce'} ${folded ? 'lg:justify-center lg:px-0' : ''}`}
                         >
                           <Icon
                             size={18}
@@ -212,12 +258,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               </div>
             ))}
           </nav>
-          <div className="hidden flex-none border-t border-canard-nuit/10 p-2.5 lg:block">
+          <div className="hidden flex-none border-t border-canard-nuit/10 p-1.5 lg:block">
             <button
               type="button"
               aria-label={folded ? 'Déplier le menu' : 'Replier le menu'}
               onClick={fold}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-gris transition-colors hover:bg-white/70 hover:text-canard-fonce"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-gris transition-colors hover:bg-white/70 hover:text-canard-fonce"
             >
               <ChevronsLeft
                 size={18}
@@ -229,7 +275,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </aside>
         <div
-          className={`transition-[padding] duration-300 ease-out ${folded ? 'lg:pl-[92px]' : 'lg:pl-[264px]'}`}
+          className={`transition-[padding] duration-300 ease-out ${folded ? 'lg:pl-[92px]' : 'lg:pl-[280px]'}`}
         >
           <header className="barre sticky top-0 z-20 flex h-16 items-center gap-3 px-3 lg:px-6">
             <button

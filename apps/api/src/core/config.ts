@@ -43,6 +43,11 @@ const schema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** Inscription libre des cabinets. À fermer pour une installation dans les locaux d'un seul cabinet. */
+  SIGNUP_ENABLED: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
   /** Adresse de la démonstration, proposée par la vraie application. */
   DEMO_URL: z.preprocess(blank, z.url({ protocol: /^https?$/ }).optional()),
 });

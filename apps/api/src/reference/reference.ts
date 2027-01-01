@@ -1,6 +1,16 @@
-import { Controller, Delete, Get, Global, HttpCode, Injectable, Module, Put } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Global,
+  HttpCode,
+  Injectable,
+  Module,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { CycleMapper, cycleRuleSchema } from '@audit/shared';
+import { CycleMapper, cycleRuleSchema, templateSchema } from '@audit/shared';
 import type { z } from 'zod';
 import { actor } from '../core/context';
 import { Db, type Tx } from '../core/db';
@@ -26,6 +36,7 @@ export class ReferenceService {
       ownRules: await tx.cabinetCycleRule.findMany({ orderBy: { prefix: 'asc' } }),
       accounts: await tx.chartAccount.findMany({ orderBy: { number: 'asc' } }),
       templates: await tx.workpaperTemplate.findMany({ orderBy: { position: 'asc' } }),
+      ownTemplates: await tx.cabinetTemplate.findMany({ orderBy: { title: 'asc' } }),
     }));
   }
   setRule(r: z.infer<typeof cycleRuleSchema>) {
@@ -40,6 +51,18 @@ export class ReferenceService {
   }
   async removeRule(id: string) {
     await this.db.tenant((tx) => tx.cabinetCycleRule.delete({ where: { id } }));
+  }
+  /** Les trames servent aux prochaines missions : les dossiers déjà ouverts ne changent pas. */
+  createTemplate(data: z.infer<typeof templateSchema>) {
+    return this.db.tenant((tx) =>
+      tx.cabinetTemplate.create({ data: { cabinetId: actor().cabinetId, ...data } }),
+    );
+  }
+  updateTemplate(id: string, data: z.infer<typeof templateSchema>) {
+    return this.db.tenant((tx) => tx.cabinetTemplate.update({ where: { id }, data }));
+  }
+  async removeTemplate(id: string) {
+    await this.db.tenant((tx) => tx.cabinetTemplate.delete({ where: { id } }));
   }
 }
 
@@ -60,6 +83,22 @@ class ReferenceController {
   }
   @Delete('rules/:id') @HttpCode(204) @Can('reference.manage') remove(@Id() id: string) {
     return this.s.removeRule(id);
+  }
+  @Post('templates') @Can('reference.manage') @DocBody(templateSchema) createTemplate(
+    @ZBody(templateSchema) b: z.infer<typeof templateSchema>,
+  ) {
+    return this.s.createTemplate(b);
+  }
+  @Put('templates/:id') @Can('reference.manage') @DocBody(templateSchema) updateTemplate(
+    @Id() id: string,
+    @ZBody(templateSchema) b: z.infer<typeof templateSchema>,
+  ) {
+    return this.s.updateTemplate(id, b);
+  }
+  @Delete('templates/:id') @HttpCode(204) @Can('reference.manage') removeTemplate(
+    @Id() id: string,
+  ) {
+    return this.s.removeTemplate(id);
   }
 }
 @Global()

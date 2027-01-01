@@ -1,4 +1,5 @@
 'use client';
+import { COUNTRIES } from '@audit/shared';
 import { useState } from 'react';
 import {
   Badge,
@@ -15,25 +16,6 @@ import {
 } from '@/components/ui';
 import { date, post, put, useApi } from '@/lib/api';
 
-const COUNTRIES: [string, string][] = [
-  ['SN', 'Sénégal'],
-  ['BJ', 'Bénin'],
-  ['BF', 'Burkina Faso'],
-  ['CM', 'Cameroun'],
-  ['CF', 'Centrafrique'],
-  ['KM', 'Comores'],
-  ['CG', 'Congo'],
-  ['CD', 'Congo (RDC)'],
-  ['CI', "Côte d'Ivoire"],
-  ['GA', 'Gabon'],
-  ['GN', 'Guinée'],
-  ['GW', 'Guinée-Bissau'],
-  ['GQ', 'Guinée équatoriale'],
-  ['ML', 'Mali'],
-  ['NE', 'Niger'],
-  ['TD', 'Tchad'],
-  ['TG', 'Togo'],
-];
 export default function PlatformPage() {
   const { data, error, reload } = useApi<
     {
@@ -77,7 +59,7 @@ export default function PlatformPage() {
                       <span className="font-medium">{c.name}</span>
                       <span className="block text-xs text-gris">{c.orderNumber}</span>
                     </td>
-                    <td>{COUNTRIES.find(([k]) => k === c.country)?.[1] ?? c.country}</td>
+                    <td>{COUNTRIES[c.country] ?? c.country}</td>
                     <td className="n">{c.members}</td>
                     <td>{date(c.createdAt)}</td>
                     <td>
@@ -125,7 +107,7 @@ export default function PlatformPage() {
                 type: 'select',
                 required: true,
                 half: true,
-                options: COUNTRIES,
+                options: Object.entries(COUNTRIES),
               },
               { name: 'address', label: 'Adresse', max: 300 },
               {

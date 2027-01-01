@@ -51,6 +51,27 @@ describe('montants', () => {
   });
 });
 
+describe('plan comptable', () => {
+  const accounts = JSON.parse(
+    readFileSync(path.join(root, 'data/referentiel/plan-comptable.json'), 'utf8'),
+  ) as { number: string; label: string; normalSide: string }[];
+  const numbers = new Set(accounts.map((a) => a.number));
+  it('ne contient ni doublon, ni compte sans son compte parent', () => {
+    expect(numbers.size).toBe(accounts.length);
+    expect(accounts.filter((a) => !/^[1-8]\d{1,3}$/.test(a.number) || !a.label.trim())).toEqual([]);
+    expect([...numbers].filter((n) => n.length > 2 && !numbers.has(n.slice(0, -1)))).toEqual([]);
+    expect(accounts.every((a) => a.normalSide === 'D' || a.normalSide === 'C')).toBe(true);
+  });
+  it('suit le plan révisé : 20 supprimé, 104 compte de l’exploitant, 105 primes', () => {
+    expect(numbers.has('20')).toBe(false);
+    expect(accounts.find((a) => a.number === '104')?.label).toBe("Compte de l'exploitant");
+    expect(accounts.find((a) => a.number === '105')?.label).toBe('Primes liées au capital social');
+  });
+  it('rattache chaque compte à un cycle', () => {
+    expect([...numbers].filter((n) => !rules.some((r) => n.startsWith(r.prefix)))).toEqual([]);
+  });
+});
+
 describe('cycles', () => {
   it('applique le préfixe le plus long, puis la règle du cabinet', () => {
     const m = new CycleMapper([

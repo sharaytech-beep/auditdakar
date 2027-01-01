@@ -5,9 +5,16 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import {
+  COUNTRIES,
+  type acceptInvitationSchema,
+  type confirmSignupSchema,
+  type signupSchema,
+} from '@audit/shared';
 import type { User } from '@prisma/client';
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import QRCode from 'qrcode';
+import type { z } from 'zod';
 import { config } from '../core/config';
 import { context } from '../core/context';
 import {
@@ -16,8 +23,10 @@ import {
   encrypt,
   keyedHash,
   randomToken,
+  readToken,
   safeEqual,
   sha256,
+  signToken,
   verifyTotp,
 } from '../core/crypto';
 import { auditEvent, Db, type Tx } from '../core/db';
@@ -30,6 +39,7 @@ const MAX_FAILURES = 5;
 const LOCK_MS = 15 * 60_000;
 const PARTIAL_MS = 15 * 60_000;
 const EMAIL_CODE_MS = 10 * 60_000;
+const SIGNUP_SECONDS = 24 * 3600;
 type Method = 'totp' | 'email' | 'backup';
 
 @Injectable()
@@ -328,7 +338,7 @@ export class AuthService {
     return codes.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`);
   }
 
-  async acceptInvitation(input: { token: string; fullName: string; password: string }) {
+  async acceptInvitation(input: z.infer<typeof acceptInvitationSchema>) {
     const tokenHash = sha256(input.token);
     const invitation = await this.db.auth((tx) =>
       tx.invitation.findFirst({
@@ -340,21 +350,7 @@ export class AuthService {
         'INVITATION_INVALIDE',
         "Cette invitation n'est plus valable, demandez-en une nouvelle",
       );
-    const existing = await this.db.auth((tx) =>
-      tx.user.findUnique({ where: { email: invitation.email } }),
-    );
-    // Compte existant (autre cabinet) : son mot de passe actuel est exigé, il n'est jamais remplacé.
-    if (existing) {
-      if (existing.lockedUntil && existing.lockedUntil > new Date()) throw this.locked();
-      if (!(await checkPassword(existing.passwordHash, input.password))) {
-        await this.fail(existing, 'invitation');
-        throw badRequest(
-          'MOT_DE_PASSE_ACTUEL',
-          'Un compte existe déjà avec cette adresse : saisissez son mot de passe actuel',
-        );
-      }
-    } else this.assertStrong(input.password, invitation.email, input.fullName);
-    const passwordHash = existing ? null : await hashPassword(input.password);
+    const account = await this.account(invitation.email, input, 'invitation');
     await this.db.auth(
       async (tx) => {
         const taken = await tx.invitation.updateMany({
@@ -366,15 +362,7 @@ export class AuthService {
             'INVITATION_INVALIDE',
             "Cette invitation n'est plus valable, demandez-en une nouvelle",
           );
-        const user =
-          existing ??
-          (await tx.user.create({
-            data: {
-              email: invitation.email,
-              fullName: input.fullName,
-              passwordHash: passwordHash!,
-            },
-          }));
+        const user = await account(tx);
         await tx.cabinetMember.upsert({
           where: { cabinetId_userId: { cabinetId: invitation.cabinetId, userId: user.id } },
           create: { cabinetId: invitation.cabinetId, userId: user.id, role: invitation.role },
@@ -384,6 +372,92 @@ export class AuthService {
       { cabinetId: invitation.cabinetId },
     );
   }
+
+  /**
+   * Compte rattaché à une adresse confirmée par e-mail. S'il existe déjà (autre cabinet), son mot de passe actuel est
+   * exigé et n'est jamais remplacé. Renvoie la création à faire dans la transaction de l'appelant.
+   */
+  private async account(
+    email: string,
+    input: { fullName: string; password: string },
+    reason: string,
+  ): Promise<(tx: Tx) => Promise<User>> {
+    const existing = await this.db.auth((tx) => tx.user.findUnique({ where: { email } }));
+    if (existing) {
+      if (existing.lockedUntil && existing.lockedUntil > new Date()) throw this.locked();
+      if (!(await checkPassword(existing.passwordHash, input.password))) {
+        await this.fail(existing, reason);
+        throw badRequest(
+          'MOT_DE_PASSE_ACTUEL',
+          'Un compte existe déjà avec cette adresse : saisissez son mot de passe actuel',
+        );
+      }
+      return async () => existing;
+    }
+    this.assertStrong(input.password, email, input.fullName);
+    const passwordHash = await hashPassword(input.password);
+    return (tx) => tx.user.create({ data: { email, fullName: input.fullName, passwordHash } });
+  }
+
+  // --- Inscription libre d'un cabinet
+  signupOpen = () => config().SIGNUP_ENABLED && !config().DEMO_MODE;
+  /** La demande voyage dans le lien signé : aucun cabinet n'est créé pour une adresse non confirmée. */
+  async signup(input: z.infer<typeof signupSchema>) {
+    if (!this.signupOpen()) throw this.signupClosed();
+    const token = signToken({ op: 'signup', id: randomUUID(), ...input }, SIGNUP_SECONDS);
+    try {
+      // Jeton après « # » : il n'atteint jamais les journaux du serveur.
+      await this.mail.send(
+        input.email,
+        "Confirmez l'inscription de votre cabinet",
+        `Vous avez demandé l'inscription du cabinet ${input.name}.\n\nConfirmez votre adresse et choisissez votre mot de passe (lien valable 24 heures, à usage unique) :\n${config().WEB_URL}/inscription#${token}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien ne sera créé.`,
+      );
+    } catch (e) {
+      new Logger('E-mail').error(`Inscription non envoyée : ${(e as Error).message}`);
+      throw new ServiceUnavailableException({
+        code: 'EMAIL_INDISPONIBLE',
+        message: "L'e-mail de confirmation n'a pas pu partir. Réessayez dans un instant.",
+      });
+    }
+  }
+  async confirmSignup(input: z.infer<typeof confirmSignupSchema>) {
+    if (!this.signupOpen()) throw this.signupClosed();
+    const request = readToken<z.infer<typeof signupSchema> & { op: string; id: string }>(
+      input.token,
+    );
+    if (request?.op !== 'signup')
+      throw badRequest('LIEN_INVALIDE', "Ce lien n'est plus valable, recommencez l'inscription");
+    const { id, name, orderNumber, country, email } = request;
+    const account = await this.account(email, input, 'inscription');
+    await this.db.auth(
+      async (tx) => {
+        // L'identifiant du cabinet est dans le lien : un second usage ne peut pas créer un second cabinet.
+        const { count } = await tx.cabinet.createMany({
+          data: [{ id, name, orderNumber, country }],
+          skipDuplicates: true,
+        });
+        if (!count) throw conflict('DEJA_INSCRIT', 'Ce cabinet est déjà inscrit : connectez-vous');
+        const user = await account(tx);
+        await tx.cabinetMember.create({
+          data: { cabinetId: id, userId: user.id, role: 'ADMIN_CABINET' },
+        });
+        await auditEvent(tx, 'cabinet.inscription', { type: 'cabinets', id }, { email });
+      },
+      { cabinetId: id },
+    );
+    const admins = await this.db.auth((tx) =>
+      tx.user.findMany({ where: { isPlatformAdmin: true, active: true } }),
+    );
+    for (const a of admins)
+      await this.mail
+        .send(
+          a.email,
+          `Nouveau cabinet inscrit : ${name}`,
+          `Cabinet : ${name}\nNuméro à l'Ordre : ${orderNumber}\nPays : ${COUNTRIES[country]}\nAdministrateur : ${email}\n\nVérifiez son inscription à l'Ordre ; vous pouvez le suspendre depuis ${config().WEB_URL}/plateforme`,
+        )
+        .catch(() => undefined);
+  }
+  private signupClosed = () => forbidden("L'inscription libre n'est pas ouverte");
 
   async profile() {
     const user = await this.me();

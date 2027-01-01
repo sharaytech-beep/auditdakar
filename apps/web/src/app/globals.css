@@ -96,6 +96,12 @@
     background: linear-gradient(135deg, #1b7a8a, var(--color-canard));
     box-shadow: 0 10px 22px -10px rgb(15 94 107 / 0.75);
   }
+  /* Bas du menu estompé : on voit qu'il continue quand l'écran est court. */
+  .defile {
+    @apply pb-5;
+    scroll-padding-bottom: 28px;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  }
   /* Lumière qui suit la souris sur une surface en verre. */
   .eclaire {
     @apply relative;
