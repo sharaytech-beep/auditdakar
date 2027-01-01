@@ -68,7 +68,7 @@ export function SignTray({ data }: { data: Awaiting }) {
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
             <Link
               href={`/missions/${sheet.missionId}/feuilles/${sheet.id}`}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-canard px-4 font-semibold text-white transition-colors hover:bg-canard-fonce"
+              className="inline-flex min-h-10 items-center gap-2 effet rounded-lg bg-canard px-4 font-semibold text-white hover:bg-canard-fonce"
             >
               Ouvrir pour viser <ArrowRight size={16} aria-hidden />
             </Link>

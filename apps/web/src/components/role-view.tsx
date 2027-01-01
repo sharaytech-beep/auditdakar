@@ -99,10 +99,10 @@ export function RoleView() {
               type="button"
               aria-pressed={i === at}
               onClick={() => setAt(i)}
-              className={`group flex w-full items-center gap-4 rounded-full border px-4 py-2 text-left transition-colors lg:rounded-2xl lg:border-transparent lg:px-4 lg:py-3.5 ${i === at ? 'border-canard bg-canard text-white' : 'border-trait bg-white hover:bg-canard-clair/60'}`}
+              className={`group flex w-full items-center gap-4 rounded-full border px-4 py-2 text-left transition-[color,background-color,border-color,padding] duration-200 lg:hover:pl-6 lg:rounded-2xl lg:border-transparent lg:px-4 lg:py-3.5 ${i === at ? 'border-canard bg-canard text-white' : 'border-trait bg-white hover:border-moutarde'}`}
             >
               <span
-                className={`hidden size-11 flex-none items-center justify-center rounded-full lg:flex ${i === at ? 'bg-white/15' : 'bg-canard-clair text-canard'}`}
+                className={`hidden size-11 flex-none items-center transition-colors justify-center rounded-full lg:flex ${i === at ? 'bg-moutarde text-canard-nuit' : 'bg-canard-clair text-canard group-hover:bg-moutarde-clair group-hover:text-moutarde-fonce'}`}
               >
                 <p.icon size={21} strokeWidth={1.8} aria-hidden />
               </span>

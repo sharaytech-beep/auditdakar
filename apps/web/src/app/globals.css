@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Charte de M. Gerald Becker (D15) : bleu canard, gris, blanc ; jaune moutarde en simple accent ; Poppins. */
+/* Charte de M. Gerald Becker (D15) : bleu canard, gris, blanc ; jaune moutarde pour l'action principale et les repères (D35) ; Poppins. */
 @theme {
   --font-sans: 'Poppins', system-ui, sans-serif;
   --color-canard: #0f5e6b;
@@ -9,6 +9,9 @@
   --color-canard-vif: #2b93a3;
   --color-canard-clair: #e6f0f2;
   --color-moutarde: #d4a017;
+  --color-moutarde-vif: #e5b432;
+  --color-moutarde-fonce: #86620a;
+  --color-moutarde-clair: #fbf3dd;
   --color-encre: #26343a;
   --color-gris: #5f7077;
   --color-trait: #dde4e6;
@@ -96,6 +99,21 @@
     background: linear-gradient(135deg, #1b7a8a, var(--color-canard));
     box-shadow: 0 10px 22px -10px rgb(15 94 107 / 0.75);
   }
+  /* Menu : l'entrée ouverte porte un repère moutarde ; au survol il s'annonce. */
+  .entree-menu {
+    @apply relative;
+  }
+  .entree-menu::before {
+    content: '';
+    @apply absolute left-0 w-1 rounded-r-full bg-moutarde;
+    inset-block: 22%;
+    scale: 1 0;
+    transition: scale 0.25s var(--ressort);
+  }
+  .entree-menu:hover::before,
+  .entree-menu[aria-current]::before {
+    scale: 1;
+  }
   /* Bas du menu estompé : on voit qu'il continue quand l'écran est court. */
   .defile {
     @apply pb-5;
@@ -134,11 +152,13 @@
     transform: scale(0.98);
   }
   .souligne {
-    background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 1px no-repeat;
+    @apply pb-1;
+    background: linear-gradient(var(--color-moutarde), var(--color-moutarde)) 0 100% / 0 2px
+      no-repeat;
     transition: background-size 0.3s;
   }
   .souligne:hover {
-    background-size: 100% 1px;
+    background-size: 100% 2px;
   }
   /* Votre équipe : ce qui ne regarde pas la personne est caviardé. */
   .caviar {
@@ -225,10 +245,63 @@
     backdrop-filter: blur(18px) saturate(1.5);
   }
   .bouton-plein {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-canard px-6 font-semibold text-white transition-colors hover:bg-canard-fonce;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-canard px-6 font-semibold text-white hover:bg-canard-fonce;
+  }
+  /* Action principale de la page : un seul par écran. */
+  .bouton-moutarde {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-moutarde px-6 font-semibold text-canard-nuit hover:bg-moutarde-vif;
+  }
+  /* Survol commun : le bouton se soulève, sa flèche avance, un filet moutarde apparaît. */
+  .effet {
+    transition:
+      translate 0.25s var(--ressort),
+      scale 0.15s,
+      background-color 0.2s,
+      border-color 0.2s,
+      color 0.2s,
+      box-shadow 0.25s;
+  }
+  .effet svg {
+    transition: translate 0.25s var(--ressort);
+  }
+  .effet:hover:not(:disabled) {
+    translate: 0 -2px;
+    box-shadow:
+      inset 0 -3px 0 var(--color-moutarde),
+      0 14px 26px -12px rgb(6 48 58 / 0.55);
+  }
+  .effet.bouton-moutarde:hover {
+    box-shadow:
+      inset 0 -3px 0 var(--color-canard-fonce),
+      0 16px 30px -12px rgb(134 98 10 / 0.7);
+  }
+  .effet:hover svg:last-child:not(:first-child) {
+    translate: 4px 0;
+  }
+  .effet:active:not(:disabled) {
+    translate: 0;
+    scale: 0.97;
+  }
+  /* Trait de surligneur sous les mots importants, tracé à l'arrivée. */
+  .surligne {
+    background: linear-gradient(var(--color-moutarde), var(--color-moutarde)) 0 94% / 100% 0.11em
+      no-repeat;
+    animation: surligne 0.9s 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  /* Vrais écrans de l'accueil : ils avancent et prennent un liseré moutarde. */
+  .avance {
+    transition:
+      translate 0.45s var(--ressort),
+      box-shadow 0.35s;
+  }
+  .avance:hover {
+    translate: 0 -6px;
+    box-shadow:
+      0 0 0 2px var(--color-moutarde),
+      0 44px 70px -36px rgb(6 48 58 / 0.55);
   }
   .bouton-trait {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-trait bg-white px-6 font-semibold text-canard-fonce transition-colors hover:border-canard hover:text-canard;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-trait bg-white px-6 font-semibold text-canard-fonce hover:border-moutarde hover:bg-moutarde-clair;
   }
   .ecran {
     box-shadow:
@@ -270,7 +343,7 @@
       background-color 0.2s;
   }
   .profil:hover:not(:disabled) {
-    @apply bg-canard-clair/50 px-3;
+    @apply bg-moutarde-clair px-3;
   }
 
   /* Tableau de bord : la pile à viser, puis la carte des missions. */
@@ -340,10 +413,18 @@
     transition: background-color 0.15s;
   }
   .tableau tbody tr:hover {
-    @apply bg-canard-clair/40;
+    @apply bg-moutarde-clair/60;
+  }
+  .tableau tbody tr:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--color-moutarde);
   }
   .tableau .n {
     @apply text-right tabular-nums whitespace-nowrap;
+  }
+}
+@keyframes surligne {
+  from {
+    background-size: 0 0.11em;
   }
 }
 @keyframes tirer {

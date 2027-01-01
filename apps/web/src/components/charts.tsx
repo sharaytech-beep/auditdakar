@@ -22,7 +22,7 @@ export function VisaWeeks({ data }: { data: { week: string; count: number }[] })
               {d.count || ''}
             </span>
             <span
-              className="colonne w-6 max-w-[60%] rounded-t bg-canard transition-colors group-hover:bg-canard-vif"
+              className={`colonne w-6 max-w-[60%] rounded-t transition-colors ${i === data.length - 1 ? 'bg-moutarde group-hover:bg-moutarde-vif' : 'bg-canard group-hover:bg-canard-vif'}`}
               style={{ height: `${(d.count / max) * 80}%`, animationDelay: `${i * 45}ms` }}
             />
             <span

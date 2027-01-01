@@ -90,7 +90,7 @@ export const Button = ({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind }) => (
   <button
     type={type}
-    className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all active:scale-[0.97] disabled:opacity-50 ${KINDS[kind]} ${className}`}
+    className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium disabled:opacity-50 ${kind === 'lien' ? 'transition-colors' : 'effet'} ${KINDS[kind]} ${className}`}
     {...p}
   />
 );
@@ -135,7 +135,7 @@ export const PageTitle = ({
 const TONES = {
   canard: 'bg-canard-clair text-canard-fonce',
   gris: 'bg-fond text-gris',
-  moutarde: 'bg-white text-encre border border-moutarde',
+  moutarde: 'bg-moutarde-clair text-encre border border-moutarde',
   alerte: 'bg-white text-alerte border border-alerte/40',
   plein: 'bg-canard text-white',
 };

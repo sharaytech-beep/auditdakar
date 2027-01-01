@@ -51,7 +51,7 @@ const Screen = ({
   alt: string;
   className?: string;
 }) => (
-  <div className={`feuille overflow-hidden !rounded-xl ${className}`}>
+  <div className={`feuille avance overflow-hidden !rounded-xl ${className}`}>
     <Image src={src} alt={alt} unoptimized className="w-[40rem] max-w-none sm:w-full" />
   </div>
 );
@@ -84,7 +84,7 @@ export default function Home() {
               </a>
             ))}
           </nav>
-          <Link href="/connexion" className="bouton-plein min-h-10 px-5 text-sm">
+          <Link href="/connexion" className="bouton-plein effet min-h-10 px-5 text-sm">
             Se connecter
           </Link>
         </div>
@@ -92,11 +92,12 @@ export default function Home() {
 
       <main>
         <section className="relative overflow-hidden">
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[34%] bg-canard-clair" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[34%] bg-moutarde-clair" />
           <div className="relative mx-auto max-w-[1280px] px-5 pt-28 lg:px-8 lg:pt-36">
             <div className="grid items-end gap-6 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
               <h1 className="text-[min(2.5rem,10vw)] leading-[1.08] font-semibold tracking-[-0.025em] text-balance text-canard-fonce sm:text-[clamp(2.6rem,4.5vw,3.9rem)]">
-                Toutes vos missions d&apos;audit, sur un seul écran
+                Toutes vos missions d&apos;audit, sur{' '}
+                <span className="surligne">un seul écran</span>
               </h1>
               <div>
                 <p className="max-w-[32rem] text-lg leading-relaxed text-gris">
@@ -104,11 +105,11 @@ export default function Home() {
                   comptes de l&apos;espace OHADA, selon le SYSCOHADA révisé.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href="/connexion" className="bouton-plein">
+                  <Link href="/connexion" className="bouton-moutarde effet">
                     Ouvrir mes dossiers <ArrowRight size={18} aria-hidden />
                   </Link>
-                  <SignupLink className="bouton-trait" />
-                  <DemoLink className="bouton-trait" />
+                  <SignupLink className="bouton-trait effet" />
+                  <DemoLink className="bouton-trait effet" />
                 </div>
               </div>
             </div>
@@ -185,13 +186,10 @@ export default function Home() {
             <div className="mt-14">
               <ul className="grid gap-x-16 gap-y-10 md:grid-cols-2">
                 {SAFETY.map(({ icon: Icon, title, text }) => (
-                  <li key={title} className="flex gap-5">
-                    <Icon
-                      size={26}
-                      strokeWidth={1.7}
-                      className="mt-1 flex-none text-canard"
-                      aria-hidden
-                    />
+                  <li key={title} className="group flex gap-5">
+                    <span className="flex size-12 flex-none items-center justify-center rounded-xl bg-moutarde-clair text-moutarde-fonce ring-1 ring-moutarde/40 transition-colors duration-300 group-hover:bg-moutarde group-hover:text-canard-nuit">
+                      <Icon size={24} strokeWidth={1.8} aria-hidden />
+                    </span>
                     <div>
                       <h3 className="text-xl font-semibold text-canard-fonce">{title}</h3>
                       <p className="mt-1.5 max-w-prose leading-relaxed text-gris">{text}</p>
@@ -222,7 +220,7 @@ export default function Home() {
                 Chaque cabinet a son espace séparé et invite lui-même son équipe.
               </p>
             </div>
-            <Link href="/connexion" className="bouton-clair px-7">
+            <Link href="/connexion" className="bouton-moutarde effet px-7">
               Se connecter <ArrowRight size={18} aria-hidden />
             </Link>
           </div>

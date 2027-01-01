@@ -242,14 +242,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                           title={folded ? label : undefined}
                           aria-label={folded ? label : undefined}
                           aria-current={active ? 'page' : undefined}
-                          className={`group flex items-center gap-3 rounded-xl px-3 py-1.5 text-[13px] transition-colors ${active ? 'pastille font-semibold text-white' : 'font-medium hover:bg-white/70 hover:text-canard-fonce'} ${folded ? 'lg:justify-center lg:px-0' : ''}`}
+                          className={`entree-menu group flex items-center gap-3 rounded-xl px-3 py-1.5 text-[13px] transition-colors ${active ? 'pastille font-semibold text-white' : 'font-medium hover:bg-white/70 hover:text-canard-fonce'} ${folded ? 'lg:justify-center lg:px-0' : ''}`}
                         >
                           <Icon
                             size={18}
                             aria-hidden
-                            className={`relative flex-none transition-transform duration-200 group-hover:scale-110 ${active ? '' : 'text-canard'}`}
+                            className={`relative flex-none transition-transform duration-200 group-hover:scale-110 ${active ? 'text-moutarde-vif' : 'text-canard'}`}
                           />
-                          <span className={`relative truncate ${hide}`}>{label}</span>
+                          <span
+                            className={`relative truncate transition-[translate] duration-200 group-hover:translate-x-0.5 ${hide}`}
+                          >
+                            {label}
+                          </span>
                         </Link>
                       </li>
                     );

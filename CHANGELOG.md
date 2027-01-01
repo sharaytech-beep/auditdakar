@@ -8,6 +8,7 @@
 - 2027-01-01 : suppression d'une feuille de travail, avec motif et trace (D31).
 - 2027-01-01 : trames d'audit propres au cabinet (D32).
 - 2027-01-01 : plan comptable SYSCOHADA révisé complet, 1 351 comptes relevés dans le Journal officiel (D33).
+- 2027-01-01 : jaune moutarde plus présent et effets de survol sur les boutons, le menu, les tableaux et les écrans (D35).
 - 2027-01-01 : images de la page d'accueil refaites avec le nouveau menu.
 - 2027-01-01 : menu latéral éclaté par fonction ; pages « Report N vers N+1 » et « Trames d'audit » séparées (D34).
 - 2026-12-31 : page d'accueil refaite autour des vrais écrans de l'application, sans animation de chiffres.
