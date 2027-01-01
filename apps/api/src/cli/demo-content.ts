@@ -1,5 +1,6 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { visaCircuit, type GlobalRole, type RichText } from '@audit/shared';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { DEMO_CABINET_ID, DEMO_OPERATOR, demoEmail } from '../auth/demo';
@@ -11,6 +12,7 @@ import { requestContext } from '../core/context';
 import { randomToken } from '../core/crypto';
 import { Db } from '../core/db';
 import { Jobs } from '../core/jobs';
+import { Storage } from '../core/storage';
 import { MissionsService } from '../missions/missions';
 import { ReviewsService } from '../reviews/reviews';
 import { contentHash } from '../worksheets/content';
@@ -120,6 +122,7 @@ export async function prepareDemo(app: INestApplicationContext) {
       },
     }),
   );
+  if (!partial) await subscriptions(app);
 }
 
 async function fill(app: INestApplicationContext) {
@@ -362,4 +365,112 @@ async function fill(app: INestApplicationContext) {
   });
   await advance(closed.id, { locked: 1000, review: 0, started: 0 }, 240);
   await as('ASSOCIE', () => app.get(ClosingService).close(closed.id));
+}
+
+/** Formules, paiement et dossier à analyser : de quoi essayer l'espace du super administrateur. Tout est fictif. */
+async function subscriptions(app: INestApplicationContext) {
+  const db = app.get(Db);
+  const operator = await db.auth((tx) =>
+    tx.user.findUniqueOrThrow({ where: { email: demoEmail(DEMO_OPERATOR.key) } }),
+  );
+  const pdf = Buffer.from(
+    '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 300]/Contents 4 0 R/Resources<</Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n4 0 obj<</Length 56>>stream\nBT /F 20 Tf 60 150 Td (Document fictif de test) Tj ET \nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+  );
+  const pending = randomUUID();
+  const customer = randomUUID();
+  for (const [id, name, status, orderNumber] of [
+    [pending, 'Cabinet Sahel Audit (fictif)', 'EN_ANALYSE', 'DEMO-002'],
+    [customer, 'Cabinet Casamance Conseil (fictif)', 'ACTIF', 'DEMO-003'],
+  ] as const)
+    await requestContext.run(
+      {
+        ip: 'serveur',
+        agent: 'démonstration',
+        actor: { userId: operator.id, cabinetId: id, role: 'ADMIN_CABINET', isPlatformAdmin: true },
+      },
+      async () => {
+        await db.tenant((tx) =>
+          tx.cabinet.create({
+            data: {
+              id,
+              name,
+              status,
+              orderNumber,
+              taxId: '000000000 0A0 (fictif)',
+              tradeRegister: 'SN-DKR-0000-B-00000 (fictif)',
+              address: 'Dakar',
+              phone: '+221 00 000 00 00',
+              signatoryName: 'Aïssatou Exemple',
+              planId: 'ESSENTIEL',
+              submittedAt: new Date(),
+            },
+          }),
+        );
+        for (const [kind, file] of [
+          ['ORDRE', 'attestation-ordre.pdf'],
+          ['RCCM', 'rccm.pdf'],
+        ] as const) {
+          const objectKey = `${id}/inscription/${randomToken()}`;
+          await app.get(Storage).put(objectKey, pdf, 'application/pdf');
+          await db.tenant((tx) =>
+            tx.cabinetDocument.create({
+              data: {
+                cabinetId: id,
+                kind,
+                name: file,
+                mimeType: 'application/pdf',
+                size: pdf.length,
+                objectKey,
+                uploadedBy: operator.id,
+              },
+            }),
+          );
+        }
+      },
+    );
+  await requestContext.run(
+    {
+      ip: 'serveur',
+      agent: 'démonstration',
+      actor: { userId: operator.id, cabinetId: customer, role: null, isPlatformAdmin: true },
+    },
+    async () => {
+      await db.platform(async (tx) => {
+        for (const [id, monthlyPrice, yearlyPrice] of [
+          ['ESSENTIEL', 25_000n, 250_000n],
+          ['CABINET', 60_000n, 600_000n],
+        ] as const)
+          await tx.plan.update({ where: { id }, data: { monthlyPrice, yearlyPrice } });
+        await tx.platformSettings.update({
+          where: { id: 1 },
+          data: {
+            paymentInstructions:
+              'Démonstration : ne payez rien. Saisissez une référence fictive pour essayer.',
+          },
+        });
+        const paidUntil = new Date(Date.now() + 120 * DAY);
+        await tx.cabinet.update({
+          where: { id: DEMO_CABINET_ID },
+          data: { planId: 'CABINET', paidUntil },
+        });
+        await tx.cabinet.update({
+          where: { id: customer },
+          data: { trialEndsAt: new Date(Date.now() + 5 * DAY) },
+        });
+      });
+      await db.tenant((tx) =>
+        tx.payment.create({
+          data: {
+            cabinetId: customer,
+            planId: 'ESSENTIEL',
+            months: 12,
+            amount: 250_000n,
+            method: 'WAVE',
+            reference: 'FICTIF-0001',
+            declaredBy: operator.id,
+          },
+        }),
+      );
+    },
+  );
 }

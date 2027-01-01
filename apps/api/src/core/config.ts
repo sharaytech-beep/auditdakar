@@ -48,6 +48,8 @@ const schema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((v) => v === 'true'),
+  /** Avertissement affiché à l'inscription, par exemple tant que le serveur de Dakar n'est pas prêt. */
+  SIGNUP_NOTICE: optional,
   /** Adresse de la démonstration, proposée par la vraie application. */
   DEMO_URL: z.preprocess(blank, z.url({ protocol: /^https?$/ }).optional()),
 });

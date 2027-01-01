@@ -47,9 +47,10 @@ export class AuthController {
   @Get('options')
   @Public()
   options() {
-    const { DEMO_MODE, DEMO_URL } = config();
+    const { DEMO_MODE, DEMO_URL, SIGNUP_NOTICE } = config();
     return {
       signup: this.auth.signupOpen(),
+      signupNotice: SIGNUP_NOTICE ?? null,
       demo: DEMO_MODE,
       demoUrl: DEMO_URL ?? null,
       profiles: DEMO_MODE ? demoProfiles() : [],

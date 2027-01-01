@@ -10,6 +10,7 @@ import visas from '@/assets/accueil-visas.webp';
 import { DemoLink, SignupLink } from '@/components/demo';
 import { HelpDock } from '@/components/help-dock';
 import { Logo } from '@/components/logo';
+import { Pricing } from '@/components/pricing';
 import { RoleView } from '@/components/role-view';
 
 export const metadata: Metadata = {
@@ -78,6 +79,7 @@ export default function Home() {
               ['#visa', 'Les visas'],
               ['#securite', 'Confidentialité'],
               ['#roles', 'Votre équipe'],
+              ['#tarifs', 'Tarifs'],
             ].map(([href, l]) => (
               <a key={href} href={href} className="souligne hover:text-canard">
                 {l}
@@ -207,6 +209,7 @@ export default function Home() {
             <RoleView />
           </div>
         </section>
+        <Pricing />
       </main>
 
       <footer className="px-5 pb-10 lg:px-8">

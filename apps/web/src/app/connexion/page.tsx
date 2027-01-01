@@ -29,11 +29,13 @@ async function enter() {
       : me.isPlatformAdmin && !me.cabinetId
         ? '/plateforme'
         : me.cabinetId
-          ? me.role === 'ADMIN_CABINET'
-            ? '/utilisateurs'
-            : me.role === 'ASSOCIE'
-              ? '/tableau'
-              : '/missions'
+          ? me.cabinetStatus !== 'ACTIF'
+            ? '/activation'
+            : me.role === 'ADMIN_CABINET'
+              ? '/utilisateurs'
+              : me.role === 'ASSOCIE'
+                ? '/tableau'
+                : '/missions'
           : '/compte',
   );
 }

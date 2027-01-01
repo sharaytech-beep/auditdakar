@@ -34,6 +34,7 @@ it("n'existe pas dans la vraie application", async () => {
   const c = client(app);
   expect((await c.get('/auth/options').expect(200)).body).toEqual({
     signup: true,
+    signupNotice: null,
     demo: false,
     demoUrl: null,
     profiles: [],

@@ -6,7 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
-  COUNTRIES,
+  subscriptionState,
   type acceptInvitationSchema,
   type confirmSignupSchema,
   type signupSchema,
@@ -366,7 +366,7 @@ export class AuthService {
         await tx.cabinetMember.upsert({
           where: { cabinetId_userId: { cabinetId: invitation.cabinetId, userId: user.id } },
           create: { cabinetId: invitation.cabinetId, userId: user.id, role: invitation.role },
-          update: { role: invitation.role, active: true },
+          update: { role: invitation.role, active: true, admin: false },
         });
       },
       { cabinetId: invitation.cabinetId },
@@ -404,6 +404,13 @@ export class AuthService {
   /** La demande voyage dans le lien signé : aucun cabinet n'est créé pour une adresse non confirmée. */
   async signup(input: z.infer<typeof signupSchema>) {
     if (!this.signupOpen()) throw this.signupClosed();
+    if (
+      input.planId &&
+      !(await this.db.auth((tx) =>
+        tx.plan.count({ where: { id: input.planId!, published: true } }),
+      ))
+    )
+      throw badRequest('FORMULE', "Cette formule n'est plus proposée");
     const token = signToken({ op: 'signup', id: randomUUID(), ...input }, SIGNUP_SECONDS);
     try {
       // Jeton après « # » : il n'atteint jamais les journaux du serveur.
@@ -427,35 +434,39 @@ export class AuthService {
     );
     if (request?.op !== 'signup')
       throw badRequest('LIEN_INVALIDE', "Ce lien n'est plus valable, recommencez l'inscription");
-    const { id, name, orderNumber, country, email } = request;
+    const { id, name, orderNumber, country, email, partner, planId } = request;
     const account = await this.account(email, input, 'inscription');
     await this.db.auth(
       async (tx) => {
         // L'identifiant du cabinet est dans le lien : un second usage ne peut pas créer un second cabinet.
         const { count } = await tx.cabinet.createMany({
-          data: [{ id, name, orderNumber, country }],
+          data: [
+            {
+              id,
+              name,
+              orderNumber,
+              country,
+              planId,
+              status: 'DOSSIER',
+              signatoryName: partner ? input.fullName : null,
+            },
+          ],
           skipDuplicates: true,
         });
         if (!count) throw conflict('DEJA_INSCRIT', 'Ce cabinet est déjà inscrit : connectez-vous');
         const user = await account(tx);
         await tx.cabinetMember.create({
-          data: { cabinetId: id, userId: user.id, role: 'ADMIN_CABINET' },
+          data: {
+            cabinetId: id,
+            userId: user.id,
+            role: partner ? 'ASSOCIE' : 'ADMIN_CABINET',
+            admin: partner,
+          },
         });
         await auditEvent(tx, 'cabinet.inscription', { type: 'cabinets', id }, { email });
       },
       { cabinetId: id },
     );
-    const admins = await this.db.auth((tx) =>
-      tx.user.findMany({ where: { isPlatformAdmin: true, active: true } }),
-    );
-    for (const a of admins)
-      await this.mail
-        .send(
-          a.email,
-          `Nouveau cabinet inscrit : ${name}`,
-          `Cabinet : ${name}\nNuméro à l'Ordre : ${orderNumber}\nPays : ${COUNTRIES[country]}\nAdministrateur : ${email}\n\nVérifiez son inscription à l'Ordre ; vous pouvez le suspendre depuis ${config().WEB_URL}/plateforme`,
-        )
-        .catch(() => undefined);
   }
   private signupClosed = () => forbidden("L'inscription libre n'est pas ouverte");
 
@@ -468,6 +479,7 @@ export class AuthService {
       }),
     );
     const a = context().actor!;
+    const cabinet = members.find((m) => m.cabinetId === a.cabinetId)?.cabinet;
     return {
       id: user.id,
       email: user.email,
@@ -478,6 +490,9 @@ export class AuthService {
       demo: config().DEMO_MODE,
       cabinetId: a.cabinetId,
       role: a.role,
+      admin: a.admin ?? false,
+      cabinetStatus: cabinet?.status ?? null,
+      subscription: cabinet ? subscriptionState(cabinet) : null,
       cabinets: members.map((m) => ({ id: m.cabinetId, name: m.cabinet.name, role: m.role })),
     };
   }

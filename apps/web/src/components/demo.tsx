@@ -19,6 +19,7 @@ interface Options {
   demo: boolean;
   signup: boolean;
   demoUrl: string | null;
+  signupNotice: string | null;
   profiles: { key: string; fullName: string; role: GlobalRole | null; email: string }[];
 }
 export const useLoginOptions = () => useApi<Options>('/auth/options').data;
@@ -29,7 +30,7 @@ const ABOUT: Record<GlobalRole | 'PLATEFORME', [LucideIcon, string]> = {
   AUDITEUR: [PenLine, 'Remplit les feuilles et pose le premier visa'],
   REVISEUR_INDEPENDANT: [Eye, 'Relit les missions qui demandent un second regard'],
   ADMIN_CABINET: [UsersRound, 'Gère les comptes, sans voir les dossiers'],
-  PLATEFORME: [Settings2, 'Ouvre et suspend les cabinets'],
+  PLATEFORME: [Settings2, 'Analyse et active les cabinets, suit les abonnements'],
 };
 
 /** Démonstration : un clic sur un profil ouvre l'application avec ses droits. */

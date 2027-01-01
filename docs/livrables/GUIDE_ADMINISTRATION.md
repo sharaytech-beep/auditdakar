@@ -35,7 +35,16 @@ dc() { sudo docker compose --env-file /etc/audit/audit.env -f /opt/audit/docker-
 
 ## 3. Inscription des cabinets
 
-Ouverte par défaut. Pour la fermer : `SIGNUP_ENABLED=false` dans `/etc/audit/audit.env`, puis redémarrer l'API. Chaque inscription confirmée est signalée par e-mail aux super administrateurs, qui peuvent suspendre un cabinet dans **Plateforme**.
+Ouverte par défaut. Pour la fermer : `SIGNUP_ENABLED=false` dans `/etc/audit/audit.env`, puis redémarrer l'API. `SIGNUP_NOTICE` affiche un avertissement sur le formulaire (vide : aucun).
+
+1. Le cabinet s'inscrit, confirme son e-mail, puis complète son dossier : identifiants, attestation de l'Ordre, RCCM.
+2. À l'envoi du dossier, les super administrateurs reçoivent un e-mail. Le dossier est en tête de **Cabinets inscrits**.
+3. Ouvrir le cabinet, vérifier ses pièces, puis **Activer**, **Demander un complément** ou **Refuser**. Le message est envoyé par e-mail et la décision est conservée.
+4. L'activation ouvre un essai de 30 jours.
+
+**Formules et paiement** : prix (vide : « Tarif sur demande »), limites, et consignes montrées aux cabinets (numéro Wave, compte bancaire). Un cabinet paie, déclare la référence, puis le super administrateur clique sur **Confirmer** après avoir vu l'argent arriver. La période payée s'ajoute à celle en cours.
+
+Échéance : e-mail 7 jours avant, à l'échéance, puis 15 jours après, quand les dossiers passent en lecture seule. Lecture, téléchargement et export restent toujours possibles. Un cabinet sans formule n'a ni limite ni échéance (installation sur site, accord particulier).
 
 ## 4. Super administrateur
 

@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { actor } from '../core/context';
 import { Db, type Tx } from '../core/db';
 import { badRequest, Can, conflict, DocBody, forbidden, Id, ZBody } from '../core/http';
+import { quotaReached } from '../subscriptions/quota';
 import { day, missionAccess, userNames } from './access';
 
 export const EMPTY_TEXT = { blocks: [] };
@@ -166,6 +167,8 @@ export class MissionsService {
           'HORS_MANDAT',
           `Le mandat couvre les exercices ${mandate.firstYear} à ${mandate.lastYear}`,
         );
+      const full = await quotaReached(tx, 'missions');
+      if (full) throw conflict('LIMITE_FORMULE', full);
       const { mandateId, fiscalYear, ...rest } = b;
       const mission = await tx.mission.create({
         data: {

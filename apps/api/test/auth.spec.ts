@@ -252,7 +252,9 @@ describe('connexion', () => {
         role: 'ADMIN_CABINET',
         cabinets: [{ name }],
       });
-      expect((await admin.get('/cabinet/members').expect(200)).body).toHaveLength(1);
+      // Inscrit, pas encore activé : seul son dossier est ouvert.
+      await admin.get('/cabinet/registration').expect(200);
+      await admin.get('/cabinet/members').expect(403);
 
       // Même réponse pour une adresse connue, mais son mot de passe actuel est exigé.
       const other = await ask(`Second ${name}`, c.manager.email);

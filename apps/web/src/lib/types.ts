@@ -1,4 +1,39 @@
-import type { GlobalRole, MissionRole, RichText } from '@audit/shared';
+import type {
+  CabinetStatus,
+  GlobalRole,
+  MissionRole,
+  RichText,
+  SubscriptionState,
+} from '@audit/shared';
+
+/** Formule d'abonnement ; les montants arrivent en texte. */
+export interface Plan {
+  id: string;
+  name: string;
+  description: string;
+  monthlyPrice: string | null;
+  yearlyPrice: string | null;
+  maxUsers: number | null;
+  maxMissions: number | null;
+  onPremise: boolean;
+  published: boolean;
+}
+export interface Subscription {
+  state: SubscriptionState;
+  endsAt: string | null;
+}
+export interface PaymentRow {
+  id: string;
+  months: number;
+  amount: string;
+  method: 'VIREMENT' | 'WAVE' | 'ORANGE_MONEY';
+  reference: string;
+  status: 'DECLARE' | 'CONFIRME' | 'REJETE';
+  reason: string | null;
+  createdAt: string;
+  paidUntil: string | null;
+  plan: { name: string };
+}
 
 export interface Me {
   id: string;
@@ -11,12 +46,17 @@ export interface Me {
   demo: boolean;
   cabinetId: string | null;
   role: GlobalRole | null;
+  /** Associé signataire qui gère aussi les comptes du cabinet. */
+  admin: boolean;
+  cabinetStatus: CabinetStatus | null;
+  subscription: Subscription | null;
   cabinets: { id: string; name: string; role: GlobalRole }[];
 }
 export interface Member {
   id: string;
   userId: string;
   role: GlobalRole;
+  admin: boolean;
   active: boolean;
   fullName: string;
   email: string;

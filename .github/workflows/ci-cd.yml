@@ -184,8 +184,8 @@ jobs:
             set -e
             API="${{ secrets.DOCKERHUB_USERNAME }}/audit-api:${{ github.sha }}"
             WEB="${{ secrets.DOCKERHUB_USERNAME }}/audit-web:${{ github.sha }}"
-            # Inscription des cabinets fermée ici : les vrais dossiers sont réservés au serveur de Dakar (D14, D30).
-            kubectl -n audit set env deployment/audit-api -c api SIGNUP_ENABLED=false
+            # Inscription ouverte, avec avertissement : les vrais dossiers attendent le serveur de Dakar (D14, D37).
+            kubectl -n audit set env deployment/audit-api -c api SIGNUP_ENABLED=true SIGNUP_NOTICE="Site d'essai : n'y mettez pas encore de vrais dossiers clients. La version définitive sera hébergée à Dakar."
             kubectl -n audit set image deployment/audit-api api="$API" migrate="$API"
             kubectl -n audit set image deployment/audit-web web="$WEB"
             ok=1

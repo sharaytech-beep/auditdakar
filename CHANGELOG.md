@@ -4,6 +4,9 @@
 
 ### Ajouté
 
+- 2027-01-01 : dossier d'inscription analysé avant activation, abonnement, paiements et tarifs sur la page d'accueil (D36).
+- 2027-01-01 : un associé signataire peut aussi gérer les comptes de son cabinet (D36).
+- 2027-01-01 : inscription ouverte sur audit.sharay.tech, avec avertissement (D37).
 - 2027-01-01 : inscription libre des cabinets, avec confirmation par e-mail (D30).
 - 2027-01-01 : suppression d'une feuille de travail, avec motif et trace (D31).
 - 2027-01-01 : trames d'audit propres au cabinet (D32).

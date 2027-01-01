@@ -6,6 +6,8 @@ export interface Actor {
   sessionId?: string;
   cabinetId: string | null;
   role: GlobalRole | null;
+  /** Associé signataire qui gère aussi les comptes du cabinet. */
+  admin?: boolean;
   isPlatformAdmin: boolean;
 }
 export interface RequestContext {

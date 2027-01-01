@@ -109,7 +109,12 @@ export default function UsersPage() {
                       <span className="font-medium">{m.fullName}</span>
                       <span className="block text-xs text-gris">{m.email}</span>
                     </td>
-                    <td>{ROLE_LABELS[m.role]}</td>
+                    <td>
+                      {ROLE_LABELS[m.role]}
+                      {m.admin && (
+                        <span className="block text-xs text-gris">Gère aussi les comptes</span>
+                      )}
+                    </td>
                     <td>
                       {m.twoFactor === 'TOTP'
                         ? 'Authenticator'
@@ -217,10 +222,15 @@ export default function UsersPage() {
         <Dialog title={dialog.fullName} onClose={() => setDialog(undefined)}>
           <Form
             submit="Enregistrer"
-            initial={{ role: dialog.role, active: dialog.active }}
+            initial={{ role: dialog.role, active: dialog.active, admin: dialog.admin }}
             fields={[
               { name: 'role', label: 'Fonction', type: 'select', required: true, options: ROLES },
               { name: 'active', label: 'Accès actif', type: 'checkbox' },
+              {
+                name: 'admin',
+                label: 'Gère aussi les comptes du cabinet (associé signataire seulement)',
+                type: 'checkbox',
+              },
             ]}
             onSubmit={async (v) => {
               await patch(`/cabinet/members/${dialog.id}`, v);

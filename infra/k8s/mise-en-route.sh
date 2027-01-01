@@ -43,7 +43,7 @@ PASSE="$(kubectl -n educore get secret educore-secrets -o jsonpath='{.data.SMTP_
 k patch secret audit-secrets --patch-file /dev/stdin >/dev/null <<J
 {"data":{"SMTP_HOST":"$(printf %s srv200.arobase360.com | b64)","SMTP_USER":"$(printf %s immo@sharay.tech | b64)","SMTP_PASSWORD":"$PASSE","EMAIL_FROM":"$(printf %s 'Plateforme Audit <immo@sharay.tech>' | b64)"}}
 J
-k set env deployment/audit-api -c api SMTP_PORT=587 SIGNUP_ENABLED=false TOTP_ISSUER='Plateforme Audit' DEMO_URL=https://audit-demo.sharay.tech >/dev/null
+k set env deployment/audit-api -c api SMTP_PORT=587 SIGNUP_ENABLED=true SIGNUP_NOTICE="Site d'essai : n'y mettez pas encore de vrais dossiers clients. La version définitive sera hébergée à Dakar." TOTP_ISSUER='Plateforme Audit' DEMO_URL=https://audit-demo.sharay.tech >/dev/null
 k rollout restart deployment/audit-api >/dev/null
 k rollout status deployment/audit-api --timeout=300s >/dev/null
 cli tester-email immo@sharay.tech || stop "L'envoi d'e-mails a échoué (message à transmettre). Relancez ensuite ce script."

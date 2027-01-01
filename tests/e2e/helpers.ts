@@ -43,6 +43,16 @@ export async function firstLogin(page: Page, email: string, password: string) {
   return { emailOffered };
 }
 
+/** Jeton du dernier lien d'inscription, lu dans le journal de l'API (aucun e-mail ne part en test). */
+export async function signupToken() {
+  const read = () =>
+    readFileSync(path.join(LOCAL, 'api.log'), 'utf8')
+      .match(/inscription#(\S+)/g)
+      ?.at(-1);
+  await expect.poll(read).toBeTruthy();
+  return read()!.split('#')[1]!;
+}
+
 /** Relève les erreurs de page et les réponses serveur en échec. */
 export function watch(page: Page) {
   const problems: string[] = [];

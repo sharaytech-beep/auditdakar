@@ -4,6 +4,8 @@ import {
   BookOpen,
   Building2,
   ChevronsLeft,
+  ClipboardCheck,
+  CreditCard,
   FolderKanban,
   Gauge,
   Landmark,
@@ -11,16 +13,18 @@ import {
   Menu,
   ScrollText,
   Settings2,
+  Tags,
   UserRound,
   Users,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { MissionSearch } from '@/components/mission-search';
 import { ProfileMenu } from '@/components/profile-menu';
+import { SubscriptionNotice } from '@/components/subscription';
 import { State, useAction } from '@/components/ui';
 import { post, useApi } from '@/lib/api';
 import { isActive, MISSION_FEATURES } from '@/lib/features';
@@ -55,12 +59,26 @@ const CABINET: { label: string; links: Entry[] }[] = [
         icon: Users,
         permission: 'users.manage',
       },
+      {
+        href: '/abonnement',
+        label: 'Abonnement',
+        icon: CreditCard,
+        permission: 'cabinet.manage',
+      },
       { href: '/journal', label: "Piste d'audit", icon: ScrollText, permission: 'audit.read' },
     ],
   },
 ];
 const ACCOUNT: Entry = { href: '/compte', label: 'Mon compte', icon: UserRound };
-const PLATFORM: Entry = { href: '/plateforme', label: 'Plateforme', icon: Settings2 };
+const PLATFORM: Entry[] = [
+  { href: '/plateforme', label: 'Cabinets inscrits', icon: Settings2 },
+  { href: '/plateforme/formules', label: 'Formules et paiement', icon: Tags },
+];
+const REGISTRATION: Entry = {
+  href: '/activation',
+  label: 'Dossier du cabinet',
+  icon: ClipboardCheck,
+};
 const FOLDED = 'audit.menu.replie';
 const LAST = 'audit.mission.derniere';
 
@@ -74,8 +92,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => setFolded(localStorage.getItem(FOLDED) === '1'), []);
   // Mission du menu : celle qui est ouverte, sinon la dernière consultée, sinon la première en cours.
   const opened = /^\/missions\/([^/]+)/.exec(path)?.[1];
+  const active = !!me?.cabinetId && me.cabinetStatus === 'ACTIF';
   const { data: missions } = useApi<MissionRow[]>(
-    me?.cabinetId && can(me.role, 'entities.read') ? '/missions' : null,
+    active && can(me.role, 'entities.read') ? '/missions' : null,
   );
   const [last, setLast] = useState<string | null>(null);
   useEffect(() => {
@@ -86,13 +105,20 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     missions?.find((m) => m.id === (opened ?? last)) ??
     (opened ? undefined : (missions?.find((m) => m.status === 'EN_COURS') ?? missions?.[0]));
   const missionId = opened ?? mission?.id;
+  // Cabinet pas encore activé : seuls son dossier et le compte de l'utilisateur sont ouverts.
+  const router = useRouter();
+  const waiting = !!me?.cabinetId && !active;
+  const misplaced = waiting && path !== '/activation' && path !== '/compte';
+  useEffect(() => {
+    if (misplaced) router.replace('/activation');
+  }, [misplaced, router]);
   // L'entrée active reste visible même quand le menu défile.
   useEffect(() => {
     nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
   }, [path, folded, me, mission]);
 
   if (error?.status === 401 && typeof window !== 'undefined') window.location.assign('/connexion');
-  if (!me)
+  if (!me || misplaced)
     return (
       <div className="atelier min-h-screen p-6">
         <State data={undefined} error={error?.status === 401 ? undefined : error}>
@@ -102,15 +128,20 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     );
   const allowed = (links: Entry[]) =>
     links
-      .filter((l) => !l.permission || can(me.role, l.permission))
+      .filter((l) => !l.permission || can(me.role, l.permission, me.admin))
       .map((l) => ({
         ...l,
         // « Missions » est la liste : à l'intérieur d'une mission, c'est la fonction ouverte qui est active.
-        active: path === l.href || (l.href !== '/missions' && path.startsWith(`${l.href}/`)),
+        active:
+          path === l.href ||
+          (l.href !== '/missions' &&
+            path.startsWith(`${l.href}/`) &&
+            path !== '/plateforme/formules'),
       }));
   const base = `/missions/${missionId}`;
   const groups = [
-    ...(me.cabinetId
+    ...(waiting ? [{ label: 'Inscription', links: allowed([REGISTRATION]) }] : []),
+    ...(active
       ? [
           { label: 'Pilotage', links: allowed(PILOT) },
           ...(missionId && can(me.role, 'entities.read')
@@ -128,13 +159,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           ...CABINET.map((g) => ({ label: g.label, links: allowed(g.links) })),
         ]
       : []),
+    { label: 'Plateforme', links: me.isPlatformAdmin ? allowed(PLATFORM) : [] },
     // Dans un cabinet, « Mon compte » est déjà dans le menu du profil, en haut à droite.
     {
       label: 'Compte',
-      links: allowed([
-        ...(me.isPlatformAdmin ? [PLATFORM] : []),
-        ...(me.cabinetId ? [] : [ACCOUNT]),
-      ]),
+      links: allowed([...(active ? [] : [ACCOUNT])]),
     },
   ].filter((g) => g.links.length);
   const cabinet = me.cabinets.find((c) => c.id === me.cabinetId);
@@ -292,7 +321,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <Menu size={20} />
             </button>
             <div className="min-w-0 flex-1">
-              {me.cabinetId && can(me.role, 'entities.read') ? (
+              {active && can(me.role, 'entities.read') ? (
                 <MissionSearch />
               ) : (
                 <p className="truncate font-medium text-canard-fonce">
@@ -314,6 +343,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <ProfileMenu me={me} />
           </header>
           <main id="contenu" className="min-w-0 p-4 lg:px-6 lg:py-5">
+            <SubscriptionNotice me={me} />
             {children}
           </main>
         </div>

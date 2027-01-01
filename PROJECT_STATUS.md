@@ -47,4 +47,6 @@ Points de contrôle à ne pas sauter (ils protègent tout le reste) : tests d'is
 2. Relire les décisions D12 à D34 avec le client (`docs/architecture/DECISIONS.md`).
 3. Fournir : trames, serveur de Dakar, domaine, SMTP, stockage des sauvegardes.
 4. Passer le dépôt GitHub en privé, puis y ajouter l'appel d'offres, les questions client et le planning.
-5. Inscription fermée sur `audit.sharay.tech` (`SIGNUP_ENABLED=false` dans `ci-cd.yml` et `infra/k8s`) ; l'ouvrir sur le serveur de Dakar (D14, D30).
+5. Inscription ouverte sur `audit.sharay.tech` avec un avertissement (D37) ; à retirer (`SIGNUP_NOTICE`) sur le serveur de Dakar.
+6. Fixer les prix et les consignes de paiement dans **Plateforme > Formules et paiement** : les prix affichent « Tarif sur demande » tant qu'ils sont vides (D36).
+7. L'abonnement ne figure pas dans l'appel d'offres : à valider avec le client, ainsi que le bénéficiaire des paiements et la durée de conservation des dossiers refusés.

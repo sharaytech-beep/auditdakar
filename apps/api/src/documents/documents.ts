@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { actor } from '../core/context';
 import { randomToken, readToken, sha256 } from '../core/crypto';
 import { auditEvent, Db, type Tx } from '../core/db';
-import { badRequest, conflict, DocBody, Id, Public, ZBody } from '../core/http';
+import { badRequest, conflict, DocBody, Id, Public, WhenExpired, ZBody } from '../core/http';
 import { JobError, Jobs } from '../core/jobs';
 import { Storage, type LocalToken } from '../core/storage';
 import { missionAccess, userNames } from '../missions/access';
@@ -273,7 +273,7 @@ class DocumentsController {
   @Post('documents/:id/complete') @HttpCode(202) complete(@Id() id: string) {
     return this.s.complete(id);
   }
-  @Post('documents/:id/link') @HttpCode(200) link(
+  @Post('documents/:id/link') @WhenExpired() @HttpCode(200) link(
     @Id() id: string,
     @Query('inline') inline?: string,
   ) {

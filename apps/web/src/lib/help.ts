@@ -30,7 +30,7 @@ export const TOPICS: Topic[] = [
   {
     question: 'Comment inscrire mon cabinet ?',
     answer:
-      "Indiquez la raison sociale, le numéro à l'Ordre et votre e-mail. Ouvrez ensuite le lien reçu, choisissez votre mot de passe, puis invitez votre équipe.",
+      "Indiquez la raison sociale, le numéro à l'Ordre et votre e-mail. Ouvrez le lien reçu, puis complétez le dossier du cabinet. Nous l'analysons et vous prévenons par e-mail dès l'activation. L'essai de 30 jours commence à ce moment-là.",
     words: 'inscrire inscription nouveau creer ouvrir rejoindre commencer enregistrer cabinet',
     link: { href: '/inscription', label: 'Inscrire mon cabinet' },
   },
@@ -78,8 +78,10 @@ export const TOPICS: Topic[] = [
   {
     question: 'Combien ça coûte ?',
     answer:
-      "Le tarif se voit directement avec notre équipe, selon votre cabinet et l'hébergement choisi. Écrivez-nous sur WhatsApp.",
-    words: 'prix tarif cout coute couter combien payer abonnement licence devis cher',
+      "Trois formules, selon la taille de votre équipe et le nombre de missions. L'essai de 30 jours est gratuit.",
+    words:
+      'prix tarif cout coute couter combien payer abonnement licence devis cher formule gratuit',
+    link: { href: '#tarifs', label: 'Voir les tarifs' },
   },
 ];
 

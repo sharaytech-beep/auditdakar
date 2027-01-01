@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  addMonths,
   CycleMapper,
   can,
   canInMission,
@@ -13,8 +14,10 @@ import {
   guessMapping,
   mergeBalances,
   parseAmount,
+  periodPrice,
   parseCsv,
   readBalance,
+  subscriptionState,
   totalOf,
   visaCircuit,
 } from './index';
@@ -193,5 +196,34 @@ describe('droits et validations', () => {
       false,
     );
     expect(createMissionSchema.safeParse({ ...base, materiality: '1.5' }).success).toBe(false);
+  });
+});
+
+describe('abonnement', () => {
+  const at = (s: string) => new Date(s).getTime();
+  const c = { planId: 'CABINET', trialEndsAt: '2027-01-31T00:00:00Z', paidUntil: null };
+  it.each([
+    ['2027-01-20T00:00:00Z', 'ESSAI'],
+    ['2027-02-10T00:00:00Z', 'RETARD'],
+    ['2027-02-16T00:00:00Z', 'LECTURE_SEULE'],
+  ])('%s : %s', (now, state) => expect(subscriptionState(c, at(now)).state).toBe(state));
+  it('sans formule, aucune échéance', () => {
+    expect(subscriptionState({ ...c, planId: null }, at('2030-01-01')).state).toBe('LIBRE');
+  });
+  it('payé : la plus lointaine des deux dates compte', () => {
+    const paid = { ...c, paidUntil: '2027-03-01T00:00:00Z' };
+    expect(subscriptionState(paid, at('2027-02-16T00:00:00Z')).state).toBe('ACTIF');
+  });
+  it('un mois après le 31 janvier reste en février', () => {
+    expect(addMonths(new Date('2027-01-31T10:00:00Z'), 1).toISOString()).toBe(
+      '2027-02-28T10:00:00.000Z',
+    );
+    expect(addMonths(new Date('2027-12-15T00:00:00Z'), 12).toISOString().slice(0, 10)).toBe(
+      '2028-12-15',
+    );
+  });
+  it("le prix annuel vaut douze mois s'il n'est pas fixé", () => {
+    expect(periodPrice({ monthlyPrice: 10n, yearlyPrice: null }, 12)).toBe(120n);
+    expect(periodPrice({ monthlyPrice: null, yearlyPrice: null }, 12)).toBeNull();
   });
 });

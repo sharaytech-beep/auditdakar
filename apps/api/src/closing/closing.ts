@@ -23,7 +23,8 @@ import { BalancesModule, BalancesService } from '../balances/balances';
 import { actor } from '../core/context';
 import { sha256 } from '../core/crypto';
 import { auditEvent, Db, type Tx } from '../core/db';
-import { Can, conflict, DocBody, forbidden, Id, ZBody } from '../core/http';
+import { Can, conflict, DocBody, forbidden, Id, WhenExpired, ZBody } from '../core/http';
+import { quotaReached } from '../subscriptions/quota';
 import { JobError, Jobs } from '../core/jobs';
 import { Storage } from '../core/storage';
 import { missionAccess, userNames } from '../missions/access';
@@ -204,6 +205,8 @@ export class ClosingService {
         );
       if (await tx.mission.count({ where: { mandateId: mandate.id, fiscalYear: year } }))
         throw new JobError(`Une mission ${year} existe déjà pour ce client`);
+      const full = await quotaReached(tx, 'missions');
+      if (full) throw new JobError(full);
       const cabinetId = actor().cabinetId;
       const {
         materiality,
@@ -652,7 +655,7 @@ class ClosingController {
   @Post('missions/:id/close') @HttpCode(200) close(@Id() id: string) {
     return this.s.close(id);
   }
-  @Post('missions/:id/export') @HttpCode(202) export(@Id() id: string) {
+  @Post('missions/:id/export') @WhenExpired() @HttpCode(202) export(@Id() id: string) {
     return this.s.start(id, 'mission.export', {});
   }
   @Post('missions/:id/roll-forward') @HttpCode(202) @DocBody(rollForwardSchema) roll(
@@ -664,7 +667,7 @@ class ClosingController {
   @Get('jobs/:id') job(@Id() id: string) {
     return this.s.job(id);
   }
-  @Post('jobs/:id/link') @HttpCode(200) link(@Id() id: string) {
+  @Post('jobs/:id/link') @WhenExpired() @HttpCode(200) link(@Id() id: string) {
     return this.s.downloadExport(id);
   }
   @Get('retention') @Can('missions.readAll') retention() {

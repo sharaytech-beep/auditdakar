@@ -1,11 +1,12 @@
 'use client';
-import { COUNTRIES } from '@audit/shared';
+import { COUNTRIES, TRIAL_DAYS } from '@audit/shared';
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { AuthFrame } from '@/components/auth-frame';
 import { useLoginOptions } from '@/components/demo';
 import { Form } from '@/components/ui';
-import { post } from '@/lib/api';
+import { post, useApi } from '@/lib/api';
+import type { Plan } from '@/lib/types';
 
 const onHash = (f: () => void) => {
   window.addEventListener('hashchange', f);
@@ -19,8 +20,17 @@ const useToken = () =>
     () => '',
   );
 
+const usePlan = () =>
+  useSyncExternalStore(
+    onHash,
+    () => new URLSearchParams(window.location.search).get('formule'),
+    () => null,
+  );
+
 export default function SignupPage() {
   const token = useToken();
+  const wanted = usePlan();
+  const plan = useApi<Plan[]>(wanted ? '/plans' : null).data?.find((p) => p.id === wanted);
   const options = useLoginOptions();
   const [sentTo, setSentTo] = useState('');
   const login = (
@@ -44,7 +54,7 @@ export default function SignupPage() {
     return (
       <AuthFrame
         title="Créez votre accès"
-        description="Votre adresse est confirmée. Vous serez l'administrateur de votre cabinet."
+        description="Votre adresse est confirmée. Connectez-vous ensuite pour compléter le dossier de votre cabinet."
       >
         <Form
           key="confirmation"
@@ -58,7 +68,7 @@ export default function SignupPage() {
               hint: '12 caractères au minimum. Si vous avez déjà un compte, saisissez son mot de passe actuel.',
             },
           ]}
-          submit="Ouvrir mon cabinet"
+          submit="Créer mon accès"
           onSubmit={async (v) => {
             await post('/auth/signup/confirm', {
               token,
@@ -93,11 +103,19 @@ export default function SignupPage() {
   return (
     <AuthFrame
       title="Inscrire votre cabinet"
-      description="Votre espace est séparé de celui des autres cabinets. Vous inviterez ensuite votre équipe."
+      description={`${plan ? `Formule choisie : ${plan.name}. ` : ''}Nous vérifions chaque cabinet avant de l'activer. L'essai de ${TRIAL_DAYS} jours commence à l'activation.`}
     >
+      {options?.signupNotice && (
+        <p
+          role="note"
+          className="mb-6 rounded-lg border border-moutarde bg-moutarde-clair px-4 py-3 leading-relaxed"
+        >
+          {options.signupNotice}
+        </p>
+      )}
       <Form
         key="demande"
-        initial={{ country: 'SN' }}
+        initial={{ country: 'SN', partner: 'oui' }}
         fields={[
           { name: 'name', label: 'Raison sociale du cabinet', required: true, max: 160 },
           {
@@ -121,10 +139,25 @@ export default function SignupPage() {
             type: 'email',
             required: true,
           },
+          {
+            name: 'partner',
+            label: 'Votre fonction',
+            type: 'select',
+            required: true,
+            options: [
+              ['oui', 'Associé signataire'],
+              ['non', 'Administrateur, sans accès aux dossiers'],
+            ],
+            hint: "L'associé signataire gère les comptes et travaille sur les dossiers.",
+          },
         ]}
         submit="Recevoir le lien de confirmation"
         onSubmit={async (v) => {
-          await post('/auth/signup', v);
+          await post('/auth/signup', {
+            ...v,
+            partner: v.partner === 'oui',
+            planId: plan?.id ?? null,
+          });
           setSentTo(String(v.email));
         }}
       />

@@ -21,7 +21,89 @@ model Cabinet {
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   members        CabinetMember[]
 
+  // Inscription : DOSSIER, EN_ANALYSE, COMPLEMENT, ACTIF ou REFUSE (trigger guard_cabinet).
+  status         String          @default("ACTIF")
+  taxId          String?         @map("tax_id")
+  tradeRegister  String?         @map("trade_register")
+  phone          String?
+  signatoryName  String?         @map("signatory_name")
+  submittedAt    DateTime?       @map("submitted_at") @db.Timestamptz(3)
+  decidedAt      DateTime?       @map("decided_at") @db.Timestamptz(3)
+  reviewMessage  String?         @map("review_message")
+  // Abonnement ; sans formule : aucune limite ni échéance.
+  planId         String?         @map("plan_id")
+  trialEndsAt    DateTime?       @map("trial_ends_at") @db.Timestamptz(3)
+  paidUntil      DateTime?       @map("paid_until") @db.Timestamptz(3)
+  lastReminder   String?         @map("last_reminder")
+  plan           Plan?           @relation(fields: [planId], references: [id])
+  documents      CabinetDocument[]
+  payments       Payment[]
+
   @@map("cabinets")
+}
+
+/// Formules d'abonnement, modifiables par la plateforme. Prix vide : sur demande. Limite vide : illimité.
+model Plan {
+  id           String    @id
+  position     Int
+  name         String
+  description  String    @default("")
+  monthlyPrice BigInt?   @map("monthly_price")
+  yearlyPrice  BigInt?   @map("yearly_price")
+  maxUsers     Int?      @map("max_users")
+  maxMissions  Int?      @map("max_missions")
+  onPremise    Boolean   @default(false) @map("on_premise")
+  published    Boolean   @default(true)
+  cabinets     Cabinet[]
+  payments     Payment[]
+
+  @@map("plans")
+}
+
+model PlatformSettings {
+  id                  Int    @id @default(1)
+  paymentInstructions String @default("") @map("payment_instructions")
+
+  @@map("platform_settings")
+}
+
+/// Pièces du dossier d'inscription (attestation de l'Ordre, RCCM).
+model CabinetDocument {
+  id         String   @id @default(uuid()) @db.Uuid
+  cabinetId  String   @map("cabinet_id") @db.Uuid
+  kind       String
+  name       String
+  mimeType   String   @map("mime_type")
+  size       Int
+  objectKey  String   @map("object_key")
+  uploadedBy String   @map("uploaded_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  cabinet    Cabinet  @relation(fields: [cabinetId], references: [id])
+
+  @@unique([cabinetId, kind])
+  @@map("cabinet_documents")
+}
+
+/// Paiement déclaré par le cabinet, puis confirmé ou refusé par la plateforme.
+model Payment {
+  id         String    @id @default(uuid()) @db.Uuid
+  cabinetId  String    @map("cabinet_id") @db.Uuid
+  planId     String    @map("plan_id")
+  months     Int
+  amount     BigInt
+  method     String
+  reference  String
+  status     String    @default("DECLARE")
+  reason     String?
+  declaredBy String    @map("declared_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  decidedAt  DateTime? @map("decided_at") @db.Timestamptz(3)
+  paidUntil  DateTime? @map("paid_until") @db.Timestamptz(3)
+  cabinet    Cabinet   @relation(fields: [cabinetId], references: [id])
+  plan       Plan      @relation(fields: [planId], references: [id])
+
+  @@index([cabinetId])
+  @@map("payments")
 }
 
 model User {
@@ -50,6 +132,8 @@ model CabinetMember {
   cabinetId String   @map("cabinet_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   role      String
+  /// Associé signataire qui gère aussi les comptes du cabinet.
+  admin     Boolean  @default(false)
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   cabinet   Cabinet  @relation(fields: [cabinetId], references: [id])

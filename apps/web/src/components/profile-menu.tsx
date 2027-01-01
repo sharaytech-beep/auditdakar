@@ -49,7 +49,11 @@ export function ProfileMenu({ me }: { me: Me }) {
         <span className="hidden text-left leading-tight md:block">
           <span className="block font-semibold text-canard-fonce">{me.fullName}</span>
           <span className="block text-xs text-gris">
-            {me.role ? ROLE_LABELS[me.role] : me.isPlatformAdmin ? 'Super administrateur' : ''}
+            {me.role
+              ? `${ROLE_LABELS[me.role]}${me.admin ? ', administrateur' : ''}`
+              : me.isPlatformAdmin
+                ? 'Super administrateur'
+                : ''}
           </span>
         </span>
         <ChevronDown

@@ -12,7 +12,11 @@
 
 ## Inscrire son cabinet
 
-Page d'accueil → **Inscrire mon cabinet** : raison sociale, numéro à l'Ordre, pays, adresse e-mail. Ouvrez le lien reçu (valable 24 h) et choisissez votre mot de passe. Vous êtes l'**administrateur** : invitez ensuite l'associé et l'équipe dans **Utilisateurs et rôles**. Pour travailler aussi sur les dossiers, invitez-vous comme associé avec une autre adresse.
+1. Page d'accueil → **Inscrire mon cabinet** (ou **Choisir** une formule) : raison sociale, numéro à l'Ordre, pays, adresse e-mail, fonction. L'**associé signataire** gère les comptes et travaille sur les dossiers ; l'**administrateur** gère les comptes sans voir les dossiers.
+2. Ouvrez le lien reçu (valable 24 h), choisissez votre mot de passe, puis connectez-vous.
+3. Complétez le dossier : identifiants du cabinet, attestation d'inscription à l'Ordre, RCCM. Cliquez sur **Envoyer mon dossier**.
+4. Nous analysons le dossier. Un e-mail vous annonce l'activation, ou l'élément qui manque.
+5. Une fois le cabinet actif, invitez votre équipe dans **Utilisateurs et rôles**. L'essai dure 30 jours ; la suite se règle dans **Abonnement**.
 
 ## Auditeur
 

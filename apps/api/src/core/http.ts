@@ -22,7 +22,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ApiBody } from '@nestjs/swagger';
-import { can, type GlobalPermission } from '@audit/shared';
+import { can, subscriptionState, type GlobalPermission } from '@audit/shared';
 import { Prisma } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
@@ -61,6 +61,8 @@ type Access = 'public' | 'partial' | 'account' | 'platform' | 'cabinet';
 const ACCESS = 'access';
 const PERMISSION = 'permission';
 const LIMIT = 'limit';
+const PENDING = 'pending';
+const EXPIRED = 'expired';
 export const Public = () => SetMetadata(ACCESS, 'public' satisfies Access);
 /** Mot de passe vérifié, second facteur encore attendu. */
 export const Partial2fa = () => SetMetadata(ACCESS, 'partial' satisfies Access);
@@ -68,6 +70,10 @@ export const Partial2fa = () => SetMetadata(ACCESS, 'partial' satisfies Access);
 export const Account = () => SetMetadata(ACCESS, 'account' satisfies Access);
 export const PlatformOnly = () => SetMetadata(ACCESS, 'platform' satisfies Access);
 export const Can = (p: GlobalPermission) => applyDecorators(SetMetadata(PERMISSION, p));
+/** Ouvert au cabinet inscrit qui n'est pas encore activé. */
+export const BeforeActivation = () => SetMetadata(PENDING, true);
+/** Écriture permise même en lecture seule : consulter, exporter et payer restent toujours possibles. */
+export const WhenExpired = () => SetMetadata(EXPIRED, true);
 /** Limite de débit propre à une route, par adresse IP et par minute. */
 export const RateLimit = (perMinute: number) => SetMetadata(LIMIT, perMinute);
 
@@ -150,8 +156,24 @@ export class AuthGuard implements CanActivate {
     }
     if (!found.actor.cabinetId || !found.actor.role)
       throw new ForbiddenException({ code: 'CABINET_REQUIS', message: 'Choisissez un cabinet' });
+    const pending = this.reflector.getAllAndOverride<boolean>(PENDING, targets);
+    if (found.cabinet!.status !== 'ACTIF' && !pending)
+      throw new ForbiddenException({
+        code: 'CABINET_EN_ATTENTE',
+        message: "Votre cabinet n'est pas encore activé",
+      });
+    if (
+      !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+      !pending &&
+      !this.reflector.getAllAndOverride<boolean>(EXPIRED, targets) &&
+      subscriptionState(found.cabinet!).state === 'LECTURE_SEULE'
+    )
+      throw new ForbiddenException({
+        code: 'ABONNEMENT_ECHU',
+        message: 'Abonnement échu : vos dossiers sont en lecture seule',
+      });
     const permission = this.reflector.getAllAndOverride<GlobalPermission>(PERMISSION, targets);
-    if (permission && !can(found.actor.role, permission))
+    if (permission && !can(found.actor.role, permission, found.actor.admin))
       throw new ForbiddenException({
         code: 'INTERDIT',
         message: 'Votre rôle ne permet pas cette action',
@@ -183,6 +205,7 @@ export class AuthGuard implements CanActivate {
               active: true,
               cabinet: { suspended: false },
             },
+            include: { cabinet: true },
           })
         : null;
       const a: Actor = {
@@ -190,9 +213,15 @@ export class AuthGuard implements CanActivate {
         sessionId: s.id,
         cabinetId: member?.cabinetId ?? null,
         role: (member?.role as Actor['role']) ?? null,
+        admin: member?.admin ?? false,
         isPlatformAdmin: s.user.isPlatformAdmin,
       };
-      return { actor: a, step: s.step, mustChangePassword: s.user.mustChangePassword };
+      return {
+        actor: a,
+        cabinet: member?.cabinet,
+        step: s.step,
+        mustChangePassword: s.user.mustChangePassword,
+      };
     });
   }
 }

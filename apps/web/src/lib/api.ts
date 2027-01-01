@@ -137,14 +137,14 @@ export async function uploadDocument(
   const r = await waitJob<{ status: string; reason?: string }>(jobId);
   if (r.status !== 'DISPONIBLE') throw new ApiError(400, 'REJETEE', r.reason ?? 'Fichier refusé');
 }
-export async function openDocument(id: string, inline: boolean) {
+export const openDocument = (id: string, inline: boolean) =>
+  openLink(`/documents/${id}/link${inline ? '?inline=1' : ''}`, inline);
+export async function openLink(path: string, inline: boolean) {
   // Onglet ouvert dans le clic, sinon le navigateur le bloque ; noopener empêcherait ensuite de le diriger.
   const tab = inline ? window.open('about:blank', '_blank') : null;
   if (tab) tab.opener = null;
   try {
-    const { url } = await post<{ url: string }>(
-      `/documents/${id}/link${inline ? '?inline=1' : ''}`,
-    );
+    const { url } = await post<{ url: string }>(path);
     if (tab) tab.location.href = url;
     else window.location.assign(url);
   } catch (e) {

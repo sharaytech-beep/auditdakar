@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GLOBAL_ROLES, MISSION_ROLES } from './permissions';
+import { PAYMENT_METHODS } from './subscription';
 
 const text = (max: number) => z.string().trim().min(1, 'Champ obligatoire').max(max);
 const optional = (max: number) => z.string().trim().max(max).nullish();
@@ -54,12 +55,16 @@ export const acceptInvitationSchema = z.strictObject({
   fullName: text(120),
   password: newPassword,
 });
+const planId = z.string().regex(/^[A-Z][A-Z_]{1,29}$/, 'Formule inconnue');
 /** Inscription libre d'un cabinet : rien n'est créé tant que l'adresse e-mail n'est pas confirmée. */
 export const signupSchema = z.strictObject({
   name: text(160),
   orderNumber: text(60),
   country: z.enum(Object.keys(COUNTRIES) as [string], 'Pays de l’espace OHADA attendu'),
   email,
+  /** Associé signataire : il gère les comptes et travaille aussi sur les dossiers. */
+  partner: z.boolean().default(false),
+  planId: planId.nullish(),
 });
 export const confirmSignupSchema = acceptInvitationSchema.extend({
   token: z.string().min(32).max(2000),
@@ -85,9 +90,70 @@ export const updateCabinetSchema = z.strictObject({
   retentionYears: z.number().int().min(10, 'Conservation de 10 ans au minimum').max(30),
 });
 export const inviteSchema = z.strictObject({ email, role: z.enum(GLOBAL_ROLES) });
-export const updateMemberSchema = z.strictObject({
-  role: z.enum(GLOBAL_ROLES),
-  active: z.boolean(),
+export const updateMemberSchema = z
+  .strictObject({
+    role: z.enum(GLOBAL_ROLES),
+    active: z.boolean(),
+    /** Gère aussi les comptes du cabinet. */
+    admin: z.boolean().default(false),
+  })
+  .refine((m) => !m.admin || m.role === 'ASSOCIE', {
+    message: 'Seul un associé signataire peut gérer les comptes en plus de ses dossiers',
+    path: ['admin'],
+  });
+
+// --- Dossier d'inscription et abonnement
+/** Enregistré au fur et à mesure : tout est facultatif jusqu'à l'envoi du dossier. */
+export const registrationSchema = z.strictObject({
+  name: text(160),
+  orderNumber: optional(60),
+  taxId: optional(60),
+  tradeRegister: optional(60),
+  address: optional(300),
+  phone: optional(40),
+  signatoryName: optional(120),
+  planId: planId.nullish(),
+});
+export const registrationDecisionSchema = z
+  .strictObject({
+    decision: z.enum(['ACTIVER', 'COMPLEMENT', 'REFUSER']),
+    message: optional(1000),
+  })
+  .refine((d) => d.decision === 'ACTIVER' || (d.message ?? '').length >= 10, {
+    message: 'Expliquez votre décision au cabinet (10 caractères au minimum)',
+    path: ['message'],
+  });
+const limit = z.number().int().min(1, 'Limite de 1 au minimum').max(100_000).nullable();
+export const planSchema = z.strictObject({
+  name: text(60),
+  description: z.string().trim().max(300),
+  /** Vide : tarif sur demande. */
+  monthlyPrice: amount.nullable(),
+  yearlyPrice: amount.nullable(),
+  maxUsers: limit,
+  maxMissions: limit,
+  onPremise: z.boolean(),
+  published: z.boolean(),
+});
+export const paymentSchema = z.strictObject({
+  planId,
+  months: z.union([z.literal(1), z.literal(12)]),
+  method: z.enum(PAYMENT_METHODS),
+  reference: text(120),
+});
+export const paymentDecisionSchema = z
+  .strictObject({ accept: z.boolean(), reason: optional(500) })
+  .refine((d) => d.accept || (d.reason ?? '').length >= 10, {
+    message: 'Indiquez le motif du refus (10 caractères au minimum)',
+    path: ['reason'],
+  });
+/** Accord particulier fixé par l'administrateur de la plateforme. */
+export const cabinetSubscriptionSchema = z.strictObject({
+  planId: planId.nullable(),
+  paidUntil: isoDate.nullable(),
+});
+export const platformSettingsSchema = z.strictObject({
+  paymentInstructions: z.string().trim().max(2000),
 });
 
 // --- Référentiel

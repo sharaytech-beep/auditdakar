@@ -1,6 +1,6 @@
 // API des tests navigateur : base jetable « audit_e2e_test », référentiel et cabinet fictif neufs à chaque lancement.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -52,6 +52,13 @@ writeFileSync(
     operator: /fois\) : (\S+)/.exec(operator)[1],
   }),
 );
-const child = spawn(process.execPath, ['dist/main.js'], { cwd: api, env, stdio: 'inherit' });
+const child = spawn(process.execPath, ['dist/main.js'], {
+  cwd: api,
+  env,
+  stdio: ['ignore', 'pipe', 'inherit'],
+});
+// Sans serveur d'e-mail, l'API écrit ses messages dans son journal : les tests y lisent le lien d'inscription.
+child.stdout.pipe(createWriteStream(path.join(root, '.local/e2e/api.log')));
+child.stdout.pipe(process.stdout);
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => child.kill());
 child.on('exit', (code) => process.exit(code ?? 0));

@@ -14,6 +14,7 @@ import { ReferenceModule } from './reference/reference';
 import { PdfModule } from './reports/pdf';
 import { SynthesisModule } from './reports/synthesis';
 import { ReviewsModule } from './reviews/reviews';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { WorksheetsModule } from './worksheets/worksheets';
 import { config } from './core/config';
 import { requestContext } from './core/context';
@@ -46,6 +47,7 @@ class HealthController {
     PermanentModule,
     ReferenceModule,
     PdfModule,
+    SubscriptionsModule,
     SynthesisModule,
     ReviewsModule,
     WorksheetsModule,

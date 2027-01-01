@@ -17,6 +17,7 @@ import {
   createCabinetSchema,
   inviteSchema,
   ROLE_LABELS,
+  subscriptionState,
   updateCabinetSchema,
   updateMemberSchema,
   type GlobalRole,
@@ -29,6 +30,7 @@ import { auditEvent, Db } from '../core/db';
 import { badRequest, Can, conflict, DocBody, Id, PlatformOnly, ZBody } from '../core/http';
 import { Mailer } from '../core/mail';
 import { Storage } from '../core/storage';
+import { quotaReached } from '../subscriptions/quota';
 import { matchesType } from '../documents/scan';
 
 const INVITATION_MS = 72 * 3600_000;
@@ -46,9 +48,25 @@ export class CabinetsService {
     return this.db.platform(async (tx) => {
       const rows = await tx.cabinet.findMany({
         orderBy: { name: 'asc' },
-        include: { _count: { select: { members: true } } },
+        include: {
+          plan: { select: { name: true } },
+          _count: { select: { members: true, payments: { where: { status: 'DECLARE' } } } },
+        },
       });
-      return rows.map(({ _count, ...c }) => ({ ...c, members: _count.members }));
+      return rows.map(({ _count, plan, ...c }) => ({
+        id: c.id,
+        name: c.name,
+        orderNumber: c.orderNumber,
+        country: c.country,
+        suspended: c.suspended,
+        status: c.status,
+        createdAt: c.createdAt,
+        submittedAt: c.submittedAt,
+        plan: plan?.name ?? null,
+        subscription: subscriptionState(c),
+        members: _count.members,
+        pendingPayments: _count.payments,
+      }));
     });
   }
   async create(input: z.infer<typeof createCabinetSchema>) {
@@ -114,6 +132,7 @@ export class CabinetsService {
         id: m.id,
         userId: m.userId,
         role: m.role,
+        admin: m.admin,
         active: m.active,
         createdAt: m.createdAt,
         fullName: m.user.fullName,
@@ -139,6 +158,8 @@ export class CabinetsService {
       });
       if (existing) throw conflict('DEJA_MEMBRE', 'Cette personne fait déjà partie du cabinet');
       await tx.invitation.deleteMany({ where: { email, acceptedAt: null } });
+      const full = await quotaReached(tx, 'users');
+      if (full) throw conflict('LIMITE_FORMULE', full);
       const i = await tx.invitation.create({
         data: {
           cabinetId: actor().cabinetId,
@@ -155,9 +176,12 @@ export class CabinetsService {
   }
   async updateMember(id: string, data: z.infer<typeof updateMemberSchema>) {
     await this.db.tenant(async (tx) => {
+      const before = await tx.cabinetMember.findUniqueOrThrow({ where: { id } });
+      const full = data.active && !before.active && (await quotaReached(tx, 'users'));
+      if (full) throw conflict('LIMITE_FORMULE', full);
       const member = await tx.cabinetMember.update({ where: { id }, data });
       const admins = await tx.cabinetMember.count({
-        where: { role: 'ADMIN_CABINET', active: true },
+        where: { active: true, OR: [{ role: 'ADMIN_CABINET' }, { admin: true }] },
       });
       if (!admins)
         throw conflict('DERNIER_ADMIN', 'Le cabinet doit garder au moins un administrateur actif');

@@ -53,8 +53,15 @@ export const MISSION_PERMISSIONS = {
 } as const satisfies Record<string, readonly MissionRole[]>;
 export type MissionPermission = keyof typeof MISSION_PERMISSIONS;
 
-export const can = (role: GlobalRole | null | undefined, p: GlobalPermission): boolean =>
-  !!role && (GLOBAL_PERMISSIONS[p] as readonly string[]).includes(role);
+/** admin : associé signataire qui gère aussi les comptes de son cabinet (D36). Il cumule les deux jeux de droits. */
+export const can = (
+  role: GlobalRole | null | undefined,
+  p: GlobalPermission,
+  admin = false,
+): boolean => {
+  const allowed = GLOBAL_PERMISSIONS[p] as readonly string[];
+  return (!!role && allowed.includes(role)) || (admin && allowed.includes('ADMIN_CABINET'));
+};
 export const canInMission = (role: MissionRole | null | undefined, p: MissionPermission): boolean =>
   !!role && (MISSION_PERMISSIONS[p] as readonly string[]).includes(role);
 

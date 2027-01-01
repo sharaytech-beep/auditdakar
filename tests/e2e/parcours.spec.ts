@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { access, firstLogin, shot, watch } from './helpers';
+import { access, firstLogin, shot, signupToken, watch } from './helpers';
 
 test("l'auditeur documente une feuille, joint une pièce et vise ; le chef voit et vise à son tour", async ({
   page,
@@ -172,17 +172,15 @@ test("l'administrateur du cabinet gère les comptes sans voir les missions", asy
   ).toHaveCount(0);
 });
 
-test('le super administrateur ne peut utiliser que Authenticator', async ({ page }) => {
-  const { emailOffered } = await firstLogin(page, 'plateforme@demo.test', access().operator);
-  expect(emailOffered).toBe(false);
-  await expect(page).toHaveURL(/\/compte$/);
-  await shot(page, 'super-admin');
-});
-
-test("un cabinet demande son inscription depuis la page d'accueil", async ({ page }) => {
+test("un cabinet s'inscrit, complète son dossier, puis le super administrateur l'active", async ({
+  page,
+  browser,
+}) => {
   const problems = watch(page);
   await page.goto('/');
-  await page.getByRole('main').getByRole('link', { name: 'Inscrire mon cabinet' }).click();
+  await expect(page.locator('#tarifs').getByText('Tarif sur demande')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Choisir Cabinet' }).click();
+  await expect(page.getByText('Formule choisie : Cabinet')).toBeVisible();
   await page.getByLabel(/Raison sociale/).fill('Cabinet Fictif Inscription');
   await page.getByLabel(/Numéro d'inscription/).fill('ONECCA-TEST');
   await page.getByLabel(/adresse e-mail/).fill('fondateur@demo.test');
@@ -190,8 +188,72 @@ test("un cabinet demande son inscription depuis la page d'accueil", async ({ pag
   await page.getByRole('button', { name: 'Recevoir le lien de confirmation' }).click();
   await expect(page.getByText('fondateur@demo.test')).toBeVisible();
   await shot(page, 'inscription-envoyee');
-  await page.goto(`/inscription#${'x'.repeat(40)}`);
+
+  await page.goto(`/inscription#${await signupToken()}`);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Ouvrir mon cabinet' })).toBeVisible();
+  const password = 'Karite-Pirogue-5527';
+  await page.getByLabel(/Nom complet/).fill('Aïssatou Exemple');
+  await page.getByLabel('Mot de passe').fill(password);
+  await page.getByRole('button', { name: 'Créer mon accès' }).click();
+  await expect(page).toHaveURL(/\/connexion$/);
+  await firstLogin(page, 'fondateur@demo.test', password);
+  await expect(page).toHaveURL(/\/activation$/);
+  // Aucun autre écran n'est ouvert avant l'activation.
+  await page.goto('/missions');
+  await expect(page).toHaveURL(/\/activation$/);
+  const send = page.getByRole('button', { name: 'Envoyer mon dossier' });
+  await expect(send).toBeDisabled();
+  await page.getByLabel(/NINEA/).fill('000000000 (fictif)');
+  await page.getByLabel(/RCCM/, { exact: false }).first().fill('SN-DKR-FICTIF');
+  await page.getByLabel('Adresse').fill('Dakar');
+  await page.getByLabel('Téléphone').fill('+221 00 000 00 00');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Informations enregistrées')).toBeVisible();
+  const file = {
+    name: 'attestation.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\ntrailer<<>>\n%%EOF\n'),
+  };
+  for (const input of await page.locator('input[type=file]').all()) await input.setInputFiles(file);
+  await expect(page.getByText('attestation.pdf')).toHaveCount(2);
+  await shot(page, 'dossier-inscription');
+  await send.click();
+  await expect(page.getByText(/Dossier envoyé le/)).toBeVisible();
+  await shot(page, 'dossier-en-analyse');
+
+  const operator = await (await browser.newContext()).newPage();
+  const { emailOffered } = await firstLogin(operator, 'plateforme@demo.test', access().operator);
+  // Le super administrateur n'a droit qu'à Authenticator.
+  expect(emailOffered).toBe(false);
+  await expect(operator).toHaveURL(/\/compte$/);
+  await operator.getByLabel(/Mot de passe actuel/).fill(access().operator);
+  await operator.getByLabel(/Nouveau mot de passe/).fill(password);
+  await operator.getByLabel(/Confirmation/).fill(password);
+  await operator.locator('form').first().locator('[type=submit]').click();
+  await operator.waitForLoadState('networkidle');
+  await operator.goto('/plateforme');
+  const seen = watch(operator);
+  await expect(operator.getByText('1 cabinet attend votre décision')).toBeVisible();
+  await shot(operator, 'plateforme');
+  await operator.getByRole('link', { name: 'Ouvrir Cabinet Fictif Inscription' }).click();
+  await expect(operator.getByText('fondateur@demo.test')).toBeVisible();
+  await shot(operator, 'plateforme-cabinet');
+  await operator.getByRole('button', { name: 'Activer le cabinet' }).click();
+  await expect(operator.getByText('Cabinet activé')).toBeVisible();
+  await operator.goto('/plateforme/formules');
+  await operator.getByRole('button', { name: 'Modifier Grand cabinet' }).click();
+  await shot(operator, 'plateforme-formule');
+  await operator.keyboard.press('Escape');
+  await operator.waitForLoadState('networkidle');
+  await shot(operator, 'plateforme-formules');
+  expect(seen).toEqual([]);
+
+  await page.goto('/abonnement');
+  await expect(page.getByText('Essai gratuit')).toBeVisible();
+  await shot(page, 'abonnement');
+  await page.goto('/missions');
+  await expect(page.getByRole('heading', { name: 'Missions' })).toBeVisible();
+  await page.goto('/utilisateurs');
+  await expect(page.getByText('Gère aussi les comptes')).toBeVisible();
   expect(problems).toEqual([]);
 });

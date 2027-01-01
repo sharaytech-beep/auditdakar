@@ -8,6 +8,8 @@ const WITHOUT_CABINET = [
   'audit_cycles',
   'cycle_account_rules',
   'workpaper_templates',
+  'plans',
+  'platform_settings',
   'audit_chain_heads',
   '_prisma_migrations',
 ];
@@ -116,6 +118,28 @@ describe('isolation des cabinets', () => {
           role: 'AUDITEUR',
           userId: u,
           contentHash: 'x',
+        },
+      });
+      await tx.cabinetDocument.create({
+        data: {
+          cabinetId,
+          kind: 'ORDRE',
+          name: 'x',
+          mimeType: 'x',
+          size: 1,
+          objectKey: 'x',
+          uploadedBy: u,
+        },
+      });
+      await tx.payment.create({
+        data: {
+          cabinetId,
+          planId: 'ESSENTIEL',
+          months: 1,
+          amount: 1n,
+          method: 'WAVE',
+          reference: 'x',
+          declaredBy: u,
         },
       });
       await tx.job.create({ data: { ...base, type: 'x', payload: {}, createdBy: u } });

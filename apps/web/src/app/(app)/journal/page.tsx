@@ -43,6 +43,8 @@ const OBJECTS: Record<string, string> = {
   audit_log: "Piste d'audit",
   jobs: 'Export',
   invitations: 'Invitation',
+  cabinet_documents: "Pièce du dossier d'inscription",
+  payments: 'Paiement',
 };
 const OPS: Record<string, string> = {
   insert: 'création',
@@ -61,6 +63,7 @@ const EVENTS: Record<string, string> = {
   'compte.super_admin': 'Super administrateur créé',
   'invitation.envoi': 'Invitation envoyée',
   'cabinet.inscription': 'Inscription du cabinet',
+  'cabinet.decision': "Décision sur l'inscription du cabinet",
   'feuille.suppression': 'Feuille supprimée (motif)',
   'piece.apercu': 'Pièce : aperçu',
   'piece.telechargement': 'Pièce : téléchargement',
