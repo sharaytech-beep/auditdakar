@@ -2,7 +2,7 @@
 import { ArrowRight, MessageCircleQuestion, SendHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { findTopic, TOPICS, whatsappLink, type Topic } from '@/lib/help';
-import { DemoLink } from './demo';
+import { DemoLink, useLoginOptions } from './demo';
 import { Logo } from './logo';
 
 const WhatsApp = ({ size }: { size: number }) => (
@@ -16,9 +16,16 @@ interface Entry {
   asked: string;
   topic?: Topic;
 }
+/** Inscription fermée sur ce serveur : on oriente vers l'équipe, sans lien vers le formulaire. */
+const closed = (t: Topic): Topic => ({
+  ...t,
+  answer: "L'inscription en ligne n'est pas encore ouverte. Notre équipe vous répond sur WhatsApp.",
+  link: undefined,
+});
 /** Aide de la page d'accueil : questions préparées, sans intelligence artificielle ni service extérieur. */
 export function HelpDock() {
   const [open, setOpen] = useState(false);
+  const signup = useLoginOptions()?.signup;
   const [talk, setTalk] = useState<Entry[]>([]);
   const [text, setText] = useState('');
   const button = useRef<HTMLButtonElement>(null);
@@ -66,42 +73,48 @@ export function HelpDock() {
             className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4"
           >
             <li>Bonjour ! Écrivez votre question ou choisissez un sujet.</li>
-            {talk.map((e, i) => (
-              <li key={i} ref={i === talk.length - 1 ? end : undefined} className="space-y-3">
-                <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-canard px-3.5 py-2 text-white">
-                  {e.asked}
-                </p>
-                <div className="ligne border-l-2 border-canard/30 pl-3.5 leading-relaxed">
-                  <p>
-                    {e.topic?.answer ??
-                      "Je n'ai pas la réponse. Notre équipe peut vous répondre sur WhatsApp."}
+            {talk
+              .map((e) =>
+                e.topic?.link?.href === '/inscription' && !signup
+                  ? { ...e, topic: closed(e.topic) }
+                  : e,
+              )
+              .map((e, i) => (
+                <li key={i} ref={i === talk.length - 1 ? end : undefined} className="space-y-3">
+                  <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-canard px-3.5 py-2 text-white">
+                    {e.asked}
                   </p>
-                  <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-canard">
-                    {e.topic?.link && (
-                      <a
-                        href={e.topic.link.href}
-                        className="inline-flex items-center gap-1.5 hover:underline"
-                      >
-                        {e.topic.link.label} <ArrowRight size={15} aria-hidden />
-                      </a>
-                    )}
-                    {e.topic?.demo && (
-                      <DemoLink className="inline-flex items-center gap-1.5 hover:underline" />
-                    )}
-                    {!e.topic?.link && !e.topic?.demo && (
-                      <a
-                        href={whatsappLink(`Bonjour, ${e.asked}`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 hover:underline"
-                      >
-                        <WhatsApp size={15} /> Écrire sur WhatsApp
-                      </a>
-                    )}
-                  </p>
-                </div>
-              </li>
-            ))}
+                  <div className="ligne border-l-2 border-canard/30 pl-3.5 leading-relaxed">
+                    <p>
+                      {e.topic?.answer ??
+                        "Je n'ai pas la réponse. Notre équipe peut vous répondre sur WhatsApp."}
+                    </p>
+                    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-canard">
+                      {e.topic?.link && (
+                        <a
+                          href={e.topic.link.href}
+                          className="inline-flex items-center gap-1.5 hover:underline"
+                        >
+                          {e.topic.link.label} <ArrowRight size={15} aria-hidden />
+                        </a>
+                      )}
+                      {e.topic?.demo && (
+                        <DemoLink className="inline-flex items-center gap-1.5 hover:underline" />
+                      )}
+                      {!e.topic?.link && !e.topic?.demo && (
+                        <a
+                          href={whatsappLink(`Bonjour, ${e.asked}`)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 hover:underline"
+                        >
+                          <WhatsApp size={15} /> Écrire sur WhatsApp
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                </li>
+              ))}
             {left.length > 0 && (
               <li className="flex flex-wrap gap-2 pt-1">
                 {left.slice(0, talk.length ? 3 : 6).map((t) => (

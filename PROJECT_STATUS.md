@@ -47,5 +47,5 @@ Points de contrôle à ne pas sauter (ils protègent tout le reste) : tests d'is
 2. Relire les décisions D12 à D34 avec le client (`docs/architecture/DECISIONS.md`).
 3. Fournir : trames, serveur de Dakar, domaine, SMTP, stockage des sauvegardes.
 4. Passer le dépôt GitHub en privé, puis y ajouter l'appel d'offres, les questions client et le planning.
-5. Décider de l'ouverture de l'inscription (`SIGNUP_ENABLED`) sur `audit.sharay.tech`, qui n'est pas à Dakar (D14, D30).
+5. Inscription fermée sur `audit.sharay.tech` (`SIGNUP_ENABLED=false` dans `ci-cd.yml` et `infra/k8s`) ; l'ouvrir sur le serveur de Dakar (D14, D30).
 6. Refaire les images de la page d'accueil : elles montrent l'ancien menu.
