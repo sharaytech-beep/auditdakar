@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Comptes PostgreSQL (propriétaire / application soumise à la RLS)
@@ -56,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: PGPASSWORD=postgres_ci psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f infra/postgres/init/01-roles.sql
@@ -90,7 +90,7 @@ jobs:
       NODE_TLS_REJECT_UNAUTHORIZED: '0' # certificat provisoire de la CI
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with: { node-version: 22, package-manager-cache: false }
       - name: Images
         run: |
