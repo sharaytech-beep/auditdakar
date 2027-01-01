@@ -121,7 +121,7 @@ export default function Home() {
                   priority
                 />
               </div>
-              <div className="ecran mx-auto w-[17rem] overflow-hidden rounded-[2.2rem] border-[7px] border-canard-nuit bg-white sm:absolute sm:left-0 sm:bottom-6 sm:w-[21%] sm:max-w-[15rem] sm:rounded-[1.9rem] lg:-left-3 lg:bottom-8">
+              <div className="ecran mx-auto w-[17rem] overflow-hidden rounded-[2.2rem] border-[7px] border-canard-nuit bg-white sm:absolute sm:right-0 sm:bottom-6 sm:w-[21%] sm:max-w-[15rem] sm:rounded-[1.9rem] lg:-right-3 lg:bottom-8">
                 <Image
                   src={telephone}
                   alt="Le même tableau de bord sur téléphone"
