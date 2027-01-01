@@ -109,6 +109,8 @@ jobs:
             grep -q 'address already in use' /tmp/audit/installation.log
             sudo ss -ltnp '( sport = :443 or sport = :80 )'
             sleep 20
+            # Conteneur neuf : redémarré après cet échec, il peut tourner sans que son port soit publié.
+            docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml rm -sf nginx
             installer
           }
       - name: Parcours complet avec les vrais services
@@ -116,7 +118,7 @@ jobs:
           set -o pipefail
           PW="$(docker compose --env-file "$ENV_FICHIER" -f docker-compose.prod.yml exec -T api node dist/cli/main.js demo | sed -n 's/.*fois) : //p')"
           echo "::add-mask::$PW"; echo "PW=$PW" >> "$GITHUB_ENV"
-          sleep 5
+          timeout 60 sh -c 'until curl -sko /dev/null https://localhost/connexion; do sleep 2; done' || { docker ps; exit 1; }
           node tests/fumee/parcours.mjs https://localhost "$PW" 2>&1 | tee /tmp/audit/parcours.log
       - name: En-têtes et ports
         run: |
